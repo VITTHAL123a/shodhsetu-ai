@@ -177,7 +177,8 @@ function scoreWork(work: ResearchWork, query: string, terms: string[]): Research
   const titleHits = terms.filter((term) => title.includes(term)).length;
   const abstractHits = terms.filter((term) => abstract.includes(term)).length;
   const coverage = terms.length ? (titleHits + abstractHits * 0.35) / (terms.length * 1.35) : 0;
-  const phrase = title.includes(normalizeTitle(query)) ? 1 : 0;
+  const normalizedQuery = normalizeTitle(query);
+  const phrase = normalizedQuery.length > 0 && title.includes(normalizedQuery) ? 1 : 0;
   const citationSignal = Math.min(1, Math.log1p(Math.max(0, work.cited_by_count)) / Math.log1p(500));
   const hasAbstract = Boolean(abstract);
   const score = Math.round(Math.min(100, (coverage * 65 + phrase * 18 + citationSignal * 7 + (hasAbstract ? 10 : 0))) * 10) / 10;
