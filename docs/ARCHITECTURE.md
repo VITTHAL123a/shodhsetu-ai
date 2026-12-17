@@ -6,6 +6,12 @@
 - `GET /api/search?q=...` validates a query and calls OpenAlex.
 - OpenAlex is the first scholarly discovery provider; result records link to source pages.
 
+## MCP integration
+
+- A standalone TypeScript MCP service lives in `mcp-server/` and exposes OpenAlex literature and author lookup over Streamable HTTP.
+- The MCP service is separately deployed from the Next.js web app; compatible AI clients connect to its `/mcp` endpoint using a Bearer token.
+- The first version is read-only and does not expose filesystem, shell, arbitrary URL-fetch, or code-execution tools.
+
 ## Design constraints
 
 - Keep provider access behind `lib/` adapters so additional sources can be added without coupling the UI to one API.
