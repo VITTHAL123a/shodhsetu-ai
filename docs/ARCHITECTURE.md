@@ -2,25 +2,30 @@
 
 ## Current MVP
 
-- Next.js App Router + TypeScript provides the web interface and API route.
-- `GET /api/search?q=...` validates a query and calls OpenAlex.
-- OpenAlex is the first scholarly discovery provider; result records link to source pages.
+- Next.js App Router + TypeScript provides the web interface and API routes.
+- `GET /api/search?q=...` validates a query and calls OpenAlex directly.
+- `POST /api/analyze` extracts user-uploaded document content and sends it to the configured AI provider.
 
-## MCP integration
+## MCP server and client
 
-- The production MCP endpoint is integrated into Next.js at `app/api/mcp/route.ts` and deployed as a Vercel Node.js Function.
-- It uses Vercel's `mcp-handler` with stateless Streamable HTTP and a server-side `SHODHSETU_MCP_TOKEN` Bearer check.
-- Four read-only OpenAlex tools are exposed: literature search, work lookup, author search, and author lookup.
-- The separate `mcp-server/` Express implementation remains an optional self-hosted Docker service; it is not the Vercel production entry point.
-- The web UI is not yet wired to call this MCP endpoint; the server-side MCP client/orchestration integration remains a follow-up task.
+- `app/api/mcp/route.ts` exposes four read-only OpenAlex tools through Streamable HTTP.
+- The route requires a server-side `SHODHSETU_MCP_TOKEN` Bearer secret.
+- `lib/mcp-client.ts` connects to one or more trusted, environment-configured MCP servers using the official TypeScript client SDK.
+- `app/api/research/route.ts` discovers tools, gives their schemas to the AI model, executes selected tool calls on the server, and asks the model to synthesize the results.
+- `components/research-assistant.tsx` provides the dashboard interface.
+- Configure one server with `SHODHSETU_MCP_URL` and `SHODHSETU_MCP_TOKEN`, or multiple servers with the JSON `SHODHSETU_MCP_SERVERS` environment variable.
+- The optional `mcp-server/` Express/Docker implementation is separate from the Vercel route.
 
-## Design constraints
+## Security boundaries
 
-- Keep provider access behind `lib/` adapters so additional sources can be added without coupling the UI to one API.
+- The browser never receives MCP server URLs' credentials or Bearer tokens.
+- Users cannot submit arbitrary MCP URLs; only server-side configured endpoints are connected.
+- Production MCP endpoints must use HTTPS and tokens of at least 32 characters.
+- Tool outputs are treated as untrusted data, bounded before model synthesis, and limited to four calls per research request.
+- Add user authentication, per-user quotas and rate limiting before exposing AI-backed research routes to unrestricted public traffic.
+
+## Evidence and provider constraints
+
 - Preserve source identifiers, DOI, publication year, authors and landing-page links.
-- Do not generate unsupported research claims. Future synthesis features must retain evidence-to-claim traceability.
-- Do not store uploaded papers or user queries until a clear privacy and retention policy is implemented.
-
-## Planned provider expansion
-
-Potential future adapters: Crossref, PubMed, arXiv and Semantic Scholar. Availability, API terms, rate limits and attribution requirements must be checked before implementation.
+- Do not generate unsupported research claims. Synthesis should distinguish retrieved evidence from model interpretation.
+- Respect upstream data-provider terms, rate limits and attribution requirements.
