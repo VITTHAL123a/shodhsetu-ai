@@ -51,7 +51,7 @@ jobs:
           grep -q "Enter a research topic" /tmp/empty.json
       - name: Test keyless file-analysis validation
         run: |
-          code=$(curl -s -o /tmp/analyze.json -w "%{http_code}" -X POST http://localhost:3000/api/analyze)
+          code=$(curl -s -o /tmp/analyze.json -w "%{http_code}" -F "question=test" http://localhost:3000/api/analyze)
           test "$code" = "400"
           grep -q "Choose a PDF" /tmp/analyze.json
       - name: Test live multi-source scholarly search
