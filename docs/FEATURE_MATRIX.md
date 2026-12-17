@@ -5,7 +5,8 @@ Status is intentionally conservative: only features present in this repository a
 | Capability | Status | Notes |
 |---|---|---|
 | Research workspace landing page | In progress | UI foundation being added |
-| Scholarly search | Implemented in API | OpenAlex works search |
+| Scholarly search | Implemented in API and MCP | OpenAlex works search |
+| MCP server | Implemented (separate service) | Streamable HTTP; Bearer-token protected; OpenAlex work/author tools |
 | Source-linked bibliographic records | Implemented in API | OpenAlex record, DOI and landing page fields |
 | Literature review synthesis | Planned | Requires evidence-grounded synthesis and citations |
 | Paper triage / screening | Planned | Needs inclusion criteria and decision log |
