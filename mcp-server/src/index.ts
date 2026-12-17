@@ -110,7 +110,7 @@ function createMcpServer() {
         doi: work.doi,
         cited_by_count: work.cited_by_count,
         authors: (work.authorships ?? []).slice(0, 8).map((item: any) => item.author?.display_name).filter(Boolean),
-        source: work.primary_location?.source?.display_name ?? null,
+        venue: work.primary_location?.source?.display_name ?? null,
         landing_page_url: work.primary_location?.landing_page_url ?? null,
         openalex_url: work.id
       }));
@@ -135,7 +135,7 @@ function createMcpServer() {
       else throw new Error("Use a valid OpenAlex W-ID or DOI.");
       const work = await openAlex(`/works/${encodeURIComponent(id)}`);
       return textResult({
-        source: "OpenAlex",
+        data_provider: "OpenAlex",
         openalex_id: work.id,
         title: work.title,
         publication_year: work.publication_year,
