@@ -53,7 +53,7 @@ function normalizeTitle(value: string): string {
 function authors(names: unknown): Array<{ author?: { display_name?: string } }> {
   if (!Array.isArray(names)) return [];
   return names.map((item: any) => {
-    const name = typeof item === "string" ? item : item?.author?.display_name ?? item?.name ?? item?.given && item?.family ? item.given + " " + item.family : "";
+    const name = typeof item === "string" ? item : (item?.author?.display_name ?? item?.name ?? (item?.given && item?.family ? item.given + " " + item.family : ""));
     return { author: { display_name: cleanText(name) } };
   }).filter((item) => Boolean(item.author?.display_name));
 }
