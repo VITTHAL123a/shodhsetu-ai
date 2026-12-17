@@ -23,12 +23,6 @@ function getOutputText(data: any): string {
 
 export async function POST(request: NextRequest) {
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json({
-      error: "AI analysis is not configured yet. Add OPENAI_API_KEY to your project environment, then restart the app."
-    }, { status: 503 });
-  }
-
   try {
     const form = await request.formData();
     const file = form.get("file");
@@ -90,6 +84,40 @@ export async function POST(request: NextRequest) {
     }
     if (!imagePart && !extracted.trim()) {
       return NextResponse.json({ error: "No readable text or data was found in this file." }, { status: 422 });
+    }
+
+    if (!apiKey) {
+      if (imagePart) {
+        return NextResponse.json({ error: "Image understanding needs a configured vision model. Text-based PDF, Word and Excel analysis works without an AI API key." }, { status: 503 });
+      }
+      const lines = extracted.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const words = extracted.match(/\b[\p{L}\p{N}][\p{L}\p{N}'’-]*\b/gu) ?? [];
+      const preview = lines.slice(0, 35).join("\n").slice(0, 9000);
+      const report = [
+        "# ShodhSetu file inspection (keyless mode)",
+        "",
+        `**File:** ${name}`,
+        `**Type:** ${fileKind}`,
+        `**Extracted characters:** ${extracted.length.toLocaleString()}`,
+        `**Approximate words:** ${words.length.toLocaleString()}`,
+        `**Non-empty lines / rows:** ${lines.length.toLocaleString()}`,
+        "",
+        "## Content preview",
+        preview || "No text preview is available.",
+        "",
+        "## Processing notes",
+        ...(notes.length ? notes.map(note => `- ${note}`) : ["- Text extraction completed without additional warnings."]),
+        "",
+        "## Limitations",
+        "- This is deterministic extraction and inspection, not AI interpretation or a scientific conclusion.",
+        "- For spreadsheets, values are shown as extracted rows; formulas, statistical tests and causal claims have not been independently validated.",
+        "- Scanned PDFs need OCR, and image understanding needs a configured vision model.",
+        "- The preview is limited; inspect the original file before relying on any result.",
+        "",
+        "## Your research question",
+        question || "No specific question was supplied."
+      ].join("\n");
+      return NextResponse.json({ fileName: name, fileType: fileKind, analysis: report, notes, mode: "native-file-inspection" });
     }
 
     const instructions = `You are ShodhSetu AI, a careful research and document-analysis assistant. Analyze only the content supplied by the user. Never invent facts, values, quotations, page numbers, sheet names, citations, or sources. If something is not present, say "Not stated in the file". Clearly distinguish observed facts from your interpretation. For spreadsheets, identify columns, data quality issues, missing values, patterns and calculations only when the provided data supports them; show formulas or explain calculation assumptions. Do not claim statistical significance without a valid test and adequate data. For PDFs and Word documents, summarize the argument, methods, evidence, findings, limitations and useful follow-up questions. For images, describe visible content and transcribe legible text while marking uncertain readings. Answer in simple Hindi/Hinglish unless the user explicitly asks otherwise. Use clear Markdown headings and concise tables where useful. Include a final section called "Evidence & limitations" that says what parts of the file support the conclusions and what could not be verified.`;
