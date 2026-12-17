@@ -1,17 +1,42 @@
-name: ShodhSetu MCP CI
+name: ShodhSetu CI
 
 on:
   push:
     paths:
+      - "app/**"
+      - "lib/**"
+      - "docs/**"
       - "mcp-server/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "vercel.json"
       - ".github/workflows/mcp-server-ci.yml"
   pull_request:
     paths:
+      - "app/**"
+      - "lib/**"
+      - "docs/**"
       - "mcp-server/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "vercel.json"
       - ".github/workflows/mcp-server-ci.yml"
 
 jobs:
-  build:
+  vercel-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
+
+  standalone-mcp:
     runs-on: ubuntu-latest
     defaults:
       run:
