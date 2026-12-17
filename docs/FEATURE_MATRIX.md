@@ -5,10 +5,10 @@ Status is intentionally conservative: only features present in this repository a
 | Capability | Status | Notes |
 |---|---|---|
 | Research workspace landing page | In progress | UI foundation being added |
-| Scholarly search | Implemented in API and MCP | OpenAlex works search |
+| Scholarly search | Implemented in API | OpenAlex, Crossref and Europe PMC; keyless public endpoints, normalized and deduplicated |
 | MCP server | Implemented (separate service) | Streamable HTTP; Bearer-token protected; OpenAlex work/author tools |
-| Source-linked bibliographic records | Implemented in API | OpenAlex record, DOI and landing page fields |
-| Literature review synthesis | Planned | Requires evidence-grounded synthesis and citations |
+| Source-linked bibliographic records | Implemented in API | Multi-source records, DOI, landing-page links and provider provenance |
+| Keyless evidence discovery report | Implemented | Deterministic report with linked records, abstracts, source coverage and explicit limitations; not an LLM synthesis |\n| Explainable relevance ranking | Implemented | Title/abstract term coverage, exact phrase, abstract availability and small citation signal; not study quality |\n| DOI/title deduplication | Implemented | DOI-first, normalized-title fallback; provenance merged |\n| Literature review synthesis | Planned | Requires evidence-grounded synthesis and citations |
 | Paper triage / screening | Planned | Needs inclusion criteria and decision log |
 | Evidence extraction / literature matrix | Planned | Must preserve page/section provenance |
 | Research gap validation | Planned | Must distinguish evidence from hypotheses |
