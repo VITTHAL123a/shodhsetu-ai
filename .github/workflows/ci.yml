@@ -49,11 +49,23 @@ jobs:
           code=$(curl -s -o /tmp/empty.json -w "%{http_code}" "http://localhost:3000/api/search")
           test "$code" = "400"
           grep -q "Enter a research topic" /tmp/empty.json
-      - name: Test keyless file-analysis validation
+      - name: Test keyless DOCX extraction and inspection
         run: |
-          code=$(curl -s -o /tmp/analyze.json -w "%{http_code}" -F "question=test" http://localhost:3000/api/analyze)
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('/tmp/sample.docx', 'w', zipfile.ZIP_DEFLATED) as doc:
+              doc.writestr('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+              doc.writestr('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+              doc.writestr('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>ShodhSetu keyless extraction test document.</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')
+          PY
+          code=$(curl -s -o /tmp/analyze.json -w "%{http_code}" -F "file=@/tmp/sample.docx" -F "question=Count the words" http://localhost:3000/api/analyze)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/analyze.json'); if(d.mode!=='native-file-inspection'||!d.analysis.includes('ShodhSetu keyless extraction test document')||!d.analysis.includes('Approximate words')) process.exit(1); console.log('Keyless DOCX extraction verified')"
+      - name: Test empty file-analysis request validation
+        run: |
+          code=$(curl -s -o /tmp/analyze-empty.json -w "%{http_code}" -F "question=test" http://localhost:3000/api/analyze)
           test "$code" = "400"
-          grep -q "Choose a PDF" /tmp/analyze.json
+          grep -q "Choose a PDF" /tmp/analyze-empty.json
       - name: Test live multi-source scholarly search
         run: |
           code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
