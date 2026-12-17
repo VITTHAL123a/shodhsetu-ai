@@ -73,6 +73,8 @@ async function searchOpenAlex(query: string): Promise<ProviderResult> {
   url.searchParams.set("search", query);
   url.searchParams.set("per-page", "20");
   url.searchParams.set("sort", "relevance_score:desc");
+  if (process.env.OPENALEX_API_KEY) url.searchParams.set("api_key", process.env.OPENALEX_API_KEY);
+  if (process.env.OPENALEX_MAILTO) url.searchParams.set("mailto", process.env.OPENALEX_MAILTO);
   try {
     const data = await getJson(url, "OpenAlex");
     const works = (data.results ?? []).map((w: any): ResearchWork => ({
