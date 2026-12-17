@@ -36,12 +36,24 @@ jobs:
           done
           cat /tmp/shodhsetu.log
           exit 1
-      - name: Test homepage and API validation
+      - name: Test homepage, research suite and API validation
         run: |
-          curl -fsS http://localhost:3000/ | grep -q "ShodhSetu"
+          curl -fsS http://localhost:3000/ -o /tmp/home.html
+          grep -q "ShodhSetu" /tmp/home.html
+          grep -q "Smart citation checker" /tmp/home.html
+          grep -q "Evidence answers" /tmp/home.html
+          grep -q "Literature review agent" /tmp/home.html
+          grep -q "Research connection map" /tmp/home.html
+          grep -q "Paper reader &amp; evidence tables" /tmp/home.html
+          grep -q "Choose a file to analyze" /tmp/home.html
           code=$(curl -s -o /tmp/empty.json -w "%{http_code}" "http://localhost:3000/api/search")
           test "$code" = "400"
           grep -q "Enter a research topic" /tmp/empty.json
+      - name: Test file-analysis configuration guard
+        run: |
+          code=$(curl -s -o /tmp/analyze.json -w "%{http_code}" -X POST http://localhost:3000/api/analyze)
+          test "$code" = "503"
+          grep -q "AI analysis is not configured yet" /tmp/analyze.json
       - name: Test live OpenAlex search
         run: |
           code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
