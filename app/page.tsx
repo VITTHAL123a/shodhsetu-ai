@@ -13,6 +13,11 @@ type Work = {
   type: string | null;
   authorships?: Array<{ author?: { display_name?: string } }>;
   primary_location?: { landing_page_url?: string | null; source?: { display_name?: string | null } | null } | null;
+  abstract?: string | null;
+  source?: string;
+  matched_sources?: string[];
+  relevance_score?: number;
+  score_reasons?: string[];
 };
 
 export default function Home() {
@@ -102,18 +107,18 @@ export default function Home() {
 
       <section className="results-section">
         {error && <div className="notice error">{error}</div>}
-        {loading && <div className="notice">Searching OpenAlex for relevant scholarly works…</div>}
-        {!loading && searched && !error && <div className="results-heading"><div><div className="eyebrow">LITERATURE DISCOVERY</div><h2>Search results</h2><p>{results.length} works found for “{query}” · Source: OpenAlex</p></div><span className="source-chip">OpenAlex</span></div>}
+        {loading && <div className="notice">Searching OpenAlex, Crossref and Europe PMC…</div>}
+        {!loading && searched && !error && <div className="results-heading"><div><div className="eyebrow">LITERATURE DISCOVERY</div><h2>Search results</h2><p>{results.length} unique works found for “{query}” · Sources: {Array.from(new Set(results.flatMap((work) => work.matched_sources || []))).join(", ")}</p></div><span className="source-chip">ShodhSetu · Multi-source</span></div>}
         {!loading && searched && !error && results.length === 0 && <div className="empty-state">No results found. Try a broader or different search phrase.</div>}
         {!loading && results.length > 0 && <div className="result-list">{results.map((work) => {
           const authors = (work.authorships || []).slice(0, 3).map((a) => a.author?.display_name).filter(Boolean).join(", ");
           const href = work.doi ? (work.doi.startsWith("http") ? work.doi : `https://doi.org/${work.doi}`) : (work.primary_location?.landing_page_url || work.id);
           return <article className="result-card" key={work.id}>
             <div className="result-icon"><BookOpen size={18}/></div>
-            <div className="result-main"><a href={href} target="_blank" rel="noreferrer" className="result-title">{work.title || "Untitled work"} <ArrowUpRight size={14}/></a><p>{authors || "Author details unavailable"}{work.publication_year ? ` · ${work.publication_year}` : ""}</p><div className="result-meta"><span>{work.type || "Scholarly work"}</span><span>{work.cited_by_count.toLocaleString()} citations</span><span>{work.primary_location?.source?.display_name || "Source record"}</span></div></div>
+            <div className="result-main"><a href={href} target="_blank" rel="noreferrer" className="result-title">{work.title || "Untitled work"} <ArrowUpRight size={14}/></a><p>{authors || "Author details unavailable"}{work.publication_year ? ` · ${work.publication_year}` : ""}</p><div className="result-meta"><span>{work.type || "Scholarly work"}</span><span>{work.cited_by_count.toLocaleString()} citations</span><span>{work.primary_location?.source?.display_name || "Source record"}</span><span>Relevance {work.relevance_score ?? "—"}/100</span></div>{work.abstract && <p className="result-abstract">{work.abstract.slice(0, 320)}{work.abstract.length > 320 ? "…" : ""}</p>}</div></div>
           </article>;
         })}</div>}
-        {!searched && <div className="below-search"><span>POWERED BY OPEN SCHOLARLY DATA</span><p>Search across a broad index of research publications. Results link back to their original records.</p></div>}
+        {!searched && <div className="below-search"><span>POWERED BY OPEN SCHOLARLY DATA</span><p>Search across OpenAlex, Crossref and Europe PMC. ShodhSetu merges duplicate records and ranks results with an explainable relevance heuristic.</p></div>}
       </section>
 
 
