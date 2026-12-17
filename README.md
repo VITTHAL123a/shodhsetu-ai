@@ -41,3 +41,10 @@ The separate [`mcp-server/`](mcp-server/README.md) is an optional self-hosted Ex
 - [Feature matrix](docs/FEATURE_MATRIX.md)
 - [Research suite roadmap](docs/RESEARCH_SUITE.md)
 - [Vercel MCP deployment](docs/VERCEL_MCP_DEPLOYMENT.md)
+
+
+## Native keyless research engine
+
+The native research engine searches OpenAlex, Crossref and Europe PMC without requiring a personal API key for these public endpoints. It normalizes records, merges DOI/title duplicates, calculates an explainable discovery-relevance score, and returns a source-linked evidence report even when no hosted LLM key is configured. The score is not a study-quality or evidence-certainty rating.
+
+See [Native Research Engine](docs/NATIVE_RESEARCH_ENGINE.md) for architecture, algorithm limits and verification requirements.
