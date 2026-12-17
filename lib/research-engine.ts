@@ -101,7 +101,10 @@ async function searchOpenAlex(query: string): Promise<ProviderResult> {
 function reconstructAbstract(index: Record<string, number[]>): string {
   const words: string[] = [];
   for (const [word, positions] of Object.entries(index ?? {})) {
-    for (const position of positions ?? []) words[position] = word;
+    if (!Array.isArray(positions)) continue;
+    for (const position of positions) {
+      if (Number.isInteger(position) && position >= 0 && position < 100_000) words[position] = word;
+    }
   }
   return words.join(" ");
 }
@@ -226,7 +229,7 @@ export async function searchResearch(queryInput: string) {
   const terms = queryTerms(query);
   const results = mergeWorks(providerResults.flatMap((item) => item.works))
     .map((work) => scoreWork(work, query, terms))
-    .sort((a, b) => b.relevance_score - a.relevance_score || b.publication_year! - a.publication_year!)
+    .sort((a, b) => b.relevance_score - a.relevance_score || (b.publication_year ?? 0) - (a.publication_year ?? 0))
     .slice(0, 40);
   return {
     results,
