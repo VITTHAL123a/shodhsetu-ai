@@ -66,6 +66,11 @@ jobs:
           code=$(curl -s -o /tmp/analyze-empty.json -w "%{http_code}" -F "question=test" http://localhost:3000/api/analyze)
           test "$code" = "400"
           grep -q "Choose a PDF" /tmp/analyze-empty.json
+      - name: Test keyless research assistant endpoint
+        run: |
+          code=$(curl -s -o /tmp/research.json -w "%{http_code}" -H "Content-Type: application/json" -d '{"question":"renewable energy research"}' http://localhost:3000/api/research)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/research.json'); if(d.mode!=='native-evidence-engine'||!d.answer.includes('Evidence limitations')) process.exit(1); console.log('Keyless evidence report verified with',d.papers,'papers')"
       - name: Test live multi-source scholarly search
         run: |
           code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
