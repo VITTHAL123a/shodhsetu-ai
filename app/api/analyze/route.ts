@@ -90,9 +90,9 @@ export async function POST(request: NextRequest) {
       if (imagePart) {
         return NextResponse.json({ error: "Image understanding needs a configured vision model. Text-based PDF, Word and Excel analysis works without an AI API key." }, { status: 503 });
       }
-      const lines = extracted.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
-      const words = extracted.match(/\\b[\\p{L}\\p{N}][\\p{L}\\p{N}'’-]*\\b/gu) ?? [];
-      const preview = lines.slice(0, 35).join("\\n").slice(0, 9000);
+      const lines = extracted.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const words = extracted.match(/\b[\p{L}\p{N}][\p{L}\p{N}'’-]*\b/gu) ?? [];
+      const preview = lines.slice(0, 35).join("\n").slice(0, 9000);
       const report = [
         "# ShodhSetu file inspection (keyless mode)",
         "",
@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
         "",
         "## Your research question",
         question || "No specific question was supplied."
-      ].join("\\n");
+      ].join("\n");
       return NextResponse.json({ fileName: name, fileType: fileKind, analysis: report, notes, mode: "native-file-inspection" });
     }
 
