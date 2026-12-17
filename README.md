@@ -31,7 +31,7 @@ Open http://localhost:3000.
 
 ## MCP server
 
-A standalone Streamable HTTP MCP server is available in [`mcp-server/`](mcp-server/README.md). It exposes OpenAlex literature search and author/work lookup tools to compatible AI clients. It is a separate service and must be deployed with `MCP_AUTH_TOKEN` before remote clients can connect.
+The Vercel production MCP endpoint is integrated into the Next.js app at `/api/mcp` using Vercel's `mcp-handler`. It exposes four OpenAlex tools and requires the server-side `SHODHSETU_MCP_TOKEN` Bearer secret. See [Vercel MCP deployment](docs/VERCEL_MCP_DEPLOYMENT.md). The separate [`mcp-server/`](mcp-server/README.md) remains an optional self-hosted Express/Docker implementation.
 
 ## Data source
 
