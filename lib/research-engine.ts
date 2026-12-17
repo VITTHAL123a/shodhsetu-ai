@@ -47,7 +47,7 @@ function normalizeDoi(value: unknown): string | null {
 }
 
 function normalizeTitle(value: string): string {
-  return cleanText(value).toLocaleLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return cleanText(value).toLocaleLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
 function authors(names: unknown): Array<{ author?: { display_name?: string } }> {
