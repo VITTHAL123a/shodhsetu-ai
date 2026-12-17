@@ -29,6 +29,10 @@ Open http://localhost:3000.
 - Clearly distinguish implemented features from planned features.
 - Respect upstream data-provider terms and rate limits.
 
+## MCP server
+
+A standalone Streamable HTTP MCP server is available in [`mcp-server/`](mcp-server/README.md). It exposes OpenAlex literature search and author/work lookup tools to compatible AI clients. It is a separate service and must be deployed with `MCP_AUTH_TOKEN` before remote clients can connect.
+
 ## Data source
 
 Literature discovery uses the OpenAlex public API. Each result links to its OpenAlex record and, when available, its DOI or landing page.
