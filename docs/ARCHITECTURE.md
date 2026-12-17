@@ -8,9 +8,11 @@
 
 ## MCP integration
 
-- A standalone TypeScript MCP service lives in `mcp-server/` and exposes OpenAlex literature and author lookup over Streamable HTTP.
-- The MCP service is separately deployed from the Next.js web app; compatible AI clients connect to its `/mcp` endpoint using a Bearer token.
-- The first version is read-only and does not expose filesystem, shell, arbitrary URL-fetch, or code-execution tools.
+- The production MCP endpoint is integrated into Next.js at `app/api/mcp/route.ts` and deployed as a Vercel Node.js Function.
+- It uses Vercel's `mcp-handler` with stateless Streamable HTTP and a server-side `SHODHSETU_MCP_TOKEN` Bearer check.
+- Four read-only OpenAlex tools are exposed: literature search, work lookup, author search, and author lookup.
+- The separate `mcp-server/` Express implementation remains an optional self-hosted Docker service; it is not the Vercel production entry point.
+- The web UI is not yet wired to call this MCP endpoint; the server-side MCP client/orchestration integration remains a follow-up task.
 
 ## Design constraints
 
