@@ -47,6 +47,29 @@ export default function Home() {
     }
   }
 
+  async function handleAnalyze(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!file) return;
+    setAnalyzing(true);
+    setAnalysisError("");
+    setAnalysis("");
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("question", fileQuestion);
+      const response = await fetch("/api/analyze", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "File analysis failed.");
+      setAnalysis(data.analysis || "");
+      setAnalysisNotes(data.notes || []);
+      setFileType(data.fileType || "");
+    } catch (err) {
+      setAnalysisError(err instanceof Error ? err.message : "Could not analyze this file.");
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
   return (
     <main className="min-h-screen">
       <header className="topbar">
@@ -117,11 +140,13 @@ export default function Home() {
       </section>
 
       <section className="workflow" id="workflow">
-        <div className="section-intro"><div className="eyebrow">BUILT FOR THE RESEARCH JOURNEY</div><h2>From discovery to understanding.</h2><p>The workspace is being built in clear, verifiable stages. These are the next research capabilities on the roadmap.</p></div>
-        <div className="tool-grid">
-          <div className="tool-card"><div className="tool-icon"><BookOpen size={20}/></div><h3>Literature discovery</h3><p>Find relevant papers and follow links to source records.</p><span className="live-label">Available now</span></div>
-          <div className="tool-card"><div className="tool-icon"><FileSearch size={20}/></div><h3>Document & data analysis</h3><p>Analyze PDF, Excel, Word and image uploads with AI.</p><span className="live-label">Available · API key required</span></div>
-          <div className="tool-card"><div className="tool-icon"><BrainCircuit size={20}/></div><h3>Evidence matrix & research gaps</h3><p>Cross-paper evidence extraction and gap validation.</p><span className="planned-label">Next development stage</span></div>
+        <div className="section-intro"><div className="eyebrow">THE SHODHSETU RESEARCH SUITE</div><h2>Five research capabilities. One workspace.</h2><p>Inspired by proven research workflows, built independently with traceable sources. Vendor APIs will only be used where access and licensing permit.</p></div>
+        <div className="tool-grid research-grid">
+          <div className="tool-card"><div className="tool-icon"><BookOpen size={20}/></div><h3>Smart citation checker</h3><p>Check whether later studies support, contrast with, or merely mention a paper's findings; flag retractions and reference concerns.</p><span className="planned-label">Scite-inspired · Planned</span></div>
+          <div className="tool-card"><div className="tool-icon"><BrainCircuit size={20}/></div><h3>Evidence answers</h3><p>Answer a research question from multiple studies, compare findings, and attach source-level citations to claims.</p><span className="planned-label">Consensus-inspired · Planned</span></div>
+          <div className="tool-card"><div className="tool-icon"><FileSearch size={20}/></div><h3>Literature review agent</h3><p>Screen papers, extract methods and outcomes, build study tables, and prepare a structured review with limitations.</p><span className="planned-label">Elicit-inspired · Planned</span></div>
+          <div className="tool-card"><div className="tool-icon"><Search size={20}/></div><h3>Research connection map</h3><p>Explore related papers, shared references, citation paths, authors, and emerging clusters around seed papers.</p><span className="planned-label">ResearchRabbit-inspired · Planned</span></div>
+          <div className="tool-card"><div className="tool-icon"><FileText size={20}/></div><h3>Paper reader & evidence tables</h3><p>Explain difficult papers, compare sections, extract cited data, and create reusable evidence tables and reports.</p><span className="planned-label">SciSpace-inspired · Planned</span></div>
         </div>
       </section>
       <footer id="about"><a className="brand" href="#"><span className="brand-mark"><FlaskConical size={17}/></span> ShodhSetu <span className="brand-ai">AI</span></a><p>Independent project · Built around transparent sources and evidence provenance.</p><span>Literature data: OpenAlex</span></footer>
