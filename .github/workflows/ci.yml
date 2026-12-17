@@ -1,0 +1,50 @@
+name: ShodhSetu CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Production build
+        run: npm run build
+      - name: Start production server
+        run: |
+          npm run start > /tmp/shodhsetu.log 2>&1 &
+          echo $! > /tmp/shodhsetu.pid
+          for i in {1..30}; do
+            if curl -fsS http://localhost:3000/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/shodhsetu.log
+          exit 1
+      - name: Test homepage and API validation
+        run: |
+          curl -fsS http://localhost:3000/ | grep -q "ShodhSetu"
+          code=$(curl -s -o /tmp/empty.json -w "%{http_code}" "http://localhost:3000/api/search")
+          test "$code" = "400"
+          grep -q "Enter a research topic" /tmp/empty.json
+      - name: Test live OpenAlex search
+        run: |
+          code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/search.json'); if(!Array.isArray(d.results)||d.source!=='OpenAlex') process.exit(1); console.log('OpenAlex returned',d.results.length,'records')"
