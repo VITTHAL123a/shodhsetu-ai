@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowUpRight, BookOpen, BrainCircuit, FileSearch, FlaskConical, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, BrainCircuit, FileSearch, FlaskConical, Search, Sparkles, Upload, FileText, FileSpreadsheet, Image as ImageIcon } from "lucide-react";
 
 type Work = {
   id: string;
@@ -20,6 +20,13 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileQuestion, setFileQuestion] = useState("");
+  const [analysis, setAnalysis] = useState("");
+  const [analysisNotes, setAnalysisNotes] = useState<string[]>([]);
+  const [analysisError, setAnalysisError] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
+  const [fileType, setFileType] = useState("");
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +51,7 @@ export default function Home() {
     <main className="min-h-screen">
       <header className="topbar">
         <a className="brand" href="#"><span className="brand-mark"><FlaskConical size={19} /></span> ShodhSetu <span className="brand-ai">AI</span></a>
-        <nav><a href="#discover">Discover</a><a href="#workflow">Research tools</a><a href="#about">About</a></nav>
+        <nav><a href="#discover">Discover</a><a href="#analyze">File analysis</a><a href="#workflow">Research tools</a></nav>
         <span className="status-pill"><span /> Research workspace</span>
       </header>
 
@@ -52,7 +59,7 @@ export default function Home() {
         <div className="hero-copy">
           <div className="eyebrow"><Sparkles size={14} /> INDEPENDENT RESEARCH WORKSPACE</div>
           <h1>Turn research questions into <em>clear evidence.</em></h1>
-          <p className="hero-sub">Discover scholarly work, follow the evidence, and build your next research direction — with sources kept in view.</p>
+          <p className="hero-sub">Discover scholarly work, analyze your own documents and data, and build your next research direction — with evidence kept in view.</p>
           <form className="search-box" onSubmit={handleSearch}>
             <Search size={20} />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a topic, question, or keyword..." aria-label="Research topic" />
@@ -85,12 +92,36 @@ export default function Home() {
         {!searched && <div className="below-search"><span>POWERED BY OPEN SCHOLARLY DATA</span><p>Search across a broad index of research publications. Results link back to their original records.</p></div>}
       </section>
 
+
+      <section className="analyze-section" id="analyze">
+        <div className="section-intro"><div className="eyebrow"><Sparkles size={13}/> DOCUMENT INTELLIGENCE</div><h2>Bring your own research.</h2><p>Upload a document, spreadsheet or image. ShodhSetu extracts its content and creates an evidence-grounded analysis.</p></div>
+        <form className="upload-panel" onSubmit={handleAnalyze}>
+          <label className="upload-drop" htmlFor="research-file">
+            <span className="upload-icon"><Upload size={23}/></span>
+            <strong>{file ? file.name : "Choose a file to analyze"}</strong>
+            <span>{file ? `${(file.size / (1024 * 1024)).toFixed(2)} MB · Ready for analysis` : "PDF · Excel XLSX/XLS · Word DOCX · PNG · JPG · WEBP"}</span>
+            <input id="research-file" type="file" accept=".pdf,.xlsx,.xls,.docx,.png,.jpg,.jpeg,.webp" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setAnalysis(""); setAnalysisError(""); }}/>
+          </label>
+          <div className="file-types"><span><FileText size={15}/> PDF / DOCX</span><span><FileSpreadsheet size={15}/> Excel</span><span><ImageIcon size={15}/> Images</span></div>
+          <label className="question-label" htmlFor="file-question">What should ShodhSetu investigate? <small>Optional</small></label>
+          <textarea id="file-question" value={fileQuestion} onChange={(e) => setFileQuestion(e.target.value)} placeholder="Example: Summarize the findings, compare the data, identify trends, and point out limitations..." rows={3}/>
+          <div className="upload-actions"><span>Maximum file size: 15 MB</span><button type="submit" disabled={analyzing || !file}>{analyzing ? "Analyzing file…" : <><Sparkles size={16}/> Analyze with AI</>}</button></div>
+          {analysisError && <div className="notice error">{analysisError}</div>}
+        </form>
+        {analysis && <article className="analysis-result">
+          <div className="analysis-result-head"><div><div className="eyebrow">AI FILE ANALYSIS · {fileType.toUpperCase()}</div><h3>{file?.name || "Research analysis"}</h3></div><button type="button" onClick={() => navigator.clipboard?.writeText(analysis)}>Copy report</button></div>
+          {analysisNotes.length > 0 && <div className="analysis-notes">{analysisNotes.map((note,index)=><p key={index}>Note: {note}</p>)}</div>}
+          <div className="analysis-content">{analysis}</div>
+        </article>}
+        <p className="privacy-note">Files are processed by the ShodhSetu server and sent to the configured AI provider for analysis. Do not upload confidential files unless you are comfortable with that processing.</p>
+      </section>
+
       <section className="workflow" id="workflow">
         <div className="section-intro"><div className="eyebrow">BUILT FOR THE RESEARCH JOURNEY</div><h2>From discovery to understanding.</h2><p>The workspace is being built in clear, verifiable stages. These are the next research capabilities on the roadmap.</p></div>
         <div className="tool-grid">
           <div className="tool-card"><div className="tool-icon"><BookOpen size={20}/></div><h3>Literature discovery</h3><p>Find relevant papers and follow links to source records.</p><span className="live-label">Available now</span></div>
-          <div className="tool-card"><div className="tool-icon"><FileSearch size={20}/></div><h3>Evidence matrix</h3><p>Organize methods, findings, limitations, and source locations.</p><span className="planned-label">Planned</span></div>
-          <div className="tool-card"><div className="tool-icon"><BrainCircuit size={20}/></div><h3>Research gap explorer</h3><p>Compare evidence and develop researchable questions.</p><span className="planned-label">Planned</span></div>
+          <div className="tool-card"><div className="tool-icon"><FileSearch size={20}/></div><h3>Document & data analysis</h3><p>Analyze PDF, Excel, Word and image uploads with AI.</p><span className="live-label">Available · API key required</span></div>
+          <div className="tool-card"><div className="tool-icon"><BrainCircuit size={20}/></div><h3>Evidence matrix & research gaps</h3><p>Cross-paper evidence extraction and gap validation.</p><span className="planned-label">Next development stage</span></div>
         </div>
       </section>
       <footer id="about"><a className="brand" href="#"><span className="brand-mark"><FlaskConical size={17}/></span> ShodhSetu <span className="brand-ai">AI</span></a><p>Independent project · Built around transparent sources and evidence provenance.</p><span>Literature data: OpenAlex</span></footer>
