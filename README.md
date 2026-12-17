@@ -2,14 +2,13 @@
 
 An independent, India-first research workspace for discovering scholarly literature and organizing evidence.
 
-## MVP status
+## Current capabilities
 
-The first release is focused on:
 - Scholarly literature search using the public OpenAlex API.
 - Source-linked search results with bibliographic metadata.
-- A responsive research workspace UI.
-
-Planned, not yet implemented: paper triage, evidence extraction, literature matrices, research-gap analysis, manuscript assistance, data analysis and export workflows. See [FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
+- PDF, Excel, Word and image analysis through the configured AI provider.
+- MCP-powered research assistant: discovers tools from trusted configured MCP servers, lets the AI select relevant tools, executes calls server-side and synthesizes returned evidence.
+- Four built-in read-only OpenAlex MCP tools: literature search, work lookup, author search and author lookup.
 
 ## Run locally
 
@@ -22,23 +21,23 @@ npm run dev
 
 Open http://localhost:3000.
 
+## MCP setup
+
+See [Vercel MCP deployment and client configuration](docs/VERCEL_MCP_DEPLOYMENT.md). Configure `OPENAI_API_KEY` and either one MCP endpoint using `SHODHSETU_MCP_URL` + `SHODHSETU_MCP_TOKEN`, or multiple trusted endpoints using `SHODHSETU_MCP_SERVERS`. Credentials must remain server-side.
+
+The separate [`mcp-server/`](mcp-server/README.md) is an optional self-hosted Express/Docker implementation.
+
 ## Project principles
 
-- Independent implementation; no copied YILA source code, private services, or proprietary assets.
+- Independent implementation; no copied proprietary source code or assets.
 - Research claims should be traceable to cited sources.
 - Clearly distinguish implemented features from planned features.
 - Respect upstream data-provider terms and rate limits.
-
-## MCP server
-
-The Vercel production MCP endpoint is integrated into the Next.js app at `/api/mcp` using Vercel's `mcp-handler`. It exposes four OpenAlex tools and requires the server-side `SHODHSETU_MCP_TOKEN` Bearer secret. See [Vercel MCP deployment](docs/VERCEL_MCP_DEPLOYMENT.md). The separate [`mcp-server/`](mcp-server/README.md) remains an optional self-hosted Express/Docker implementation.
-
-## Data source
-
-Literature discovery uses the OpenAlex public API. Each result links to its OpenAlex record and, when available, its DOI or landing page.
+- Add account authentication, quotas and rate limiting before opening AI routes to unrestricted public traffic.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Feature matrix](docs/FEATURE_MATRIX.md)
-- [Roadmap](docs/ROADMAP.md)
+- [Research suite roadmap](docs/RESEARCH_SUITE.md)
+- [Vercel MCP deployment](docs/VERCEL_MCP_DEPLOYMENT.md)
