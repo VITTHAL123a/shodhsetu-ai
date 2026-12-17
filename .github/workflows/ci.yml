@@ -49,11 +49,11 @@ jobs:
           code=$(curl -s -o /tmp/empty.json -w "%{http_code}" "http://localhost:3000/api/search")
           test "$code" = "400"
           grep -q "Enter a research topic" /tmp/empty.json
-      - name: Test file-analysis configuration guard
+      - name: Test keyless file-analysis validation
         run: |
           code=$(curl -s -o /tmp/analyze.json -w "%{http_code}" -X POST http://localhost:3000/api/analyze)
-          test "$code" = "503"
-          grep -q "AI analysis is not configured yet" /tmp/analyze.json
+          test "$code" = "400"
+          grep -q "Choose a PDF" /tmp/analyze.json
       - name: Test live multi-source scholarly search
         run: |
           code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
