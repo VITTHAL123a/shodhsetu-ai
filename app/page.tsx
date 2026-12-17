@@ -30,6 +30,7 @@ export default function Home() {
   const [fileQuestion, setFileQuestion] = useState("");
   const [analysis, setAnalysis] = useState("");
   const [analysisNotes, setAnalysisNotes] = useState<string[]>([]);
+  const [analysisMode, setAnalysisMode] = useState("");
   const [analysisError, setAnalysisError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [fileType, setFileType] = useState("");
@@ -68,6 +69,7 @@ export default function Home() {
       if (!response.ok) throw new Error(data.error || "File analysis failed.");
       setAnalysis(data.analysis || "");
       setAnalysisNotes(data.notes || []);
+      setAnalysisMode(data.mode || (data.model ? "connected-model" : "native-file-inspection"));
       setFileType(data.fileType || "");
     } catch (err) {
       setAnalysisError(err instanceof Error ? err.message : "Could not analyze this file.");
@@ -136,15 +138,15 @@ export default function Home() {
           <div className="file-types"><span><FileText size={15}/> PDF / DOCX</span><span><FileSpreadsheet size={15}/> Excel</span><span><ImageIcon size={15}/> Images</span></div>
           <label className="question-label" htmlFor="file-question">What should ShodhSetu investigate? <small>Optional</small></label>
           <textarea id="file-question" value={fileQuestion} onChange={(e) => setFileQuestion(e.target.value)} placeholder="Example: Summarize the findings, compare the data, identify trends, and point out limitations..." rows={3}/>
-          <div className="upload-actions"><span>Maximum file size: 15 MB</span><button type="submit" disabled={analyzing || !file}>{analyzing ? "Analyzing file…" : <><Sparkles size={16}/> Analyze with AI</>}</button></div>
+          <div className="upload-actions"><span>Maximum file size: 15 MB</span><button type="submit" disabled={analyzing || !file}>{analyzing ? "Analyzing file…" : <><Sparkles size={16}/> Analyze file</>}</button></div>
           {analysisError && <div className="notice error">{analysisError}</div>}
         </form>
         {analysis && <article className="analysis-result">
-          <div className="analysis-result-head"><div><div className="eyebrow">AI FILE ANALYSIS · {fileType.toUpperCase()}</div><h3>{file?.name || "Research analysis"}</h3></div><button type="button" onClick={() => navigator.clipboard?.writeText(analysis)}>Copy report</button></div>
+          <div className="analysis-result-head"><div><div className="eyebrow">{analysisMode === "native-file-inspection" ? "NATIVE FILE INSPECTION" : "AI FILE ANALYSIS"} · {fileType.toUpperCase()}</div><h3>{file?.name || "Research analysis"}</h3></div><button type="button" onClick={() => navigator.clipboard?.writeText(analysis)}>Copy report</button></div>
           {analysisNotes.length > 0 && <div className="analysis-notes">{analysisNotes.map((note,index)=><p key={index}>Note: {note}</p>)}</div>}
           <div className="analysis-content">{analysis}</div>
         </article>}
-        <p className="privacy-note">Files are processed by the ShodhSetu server and sent to the configured AI provider for analysis. Do not upload confidential files unless you are comfortable with that processing.</p>
+        <p className="privacy-note">Files are processed on the ShodhSetu server. When an AI provider is configured, extracted content is sent to that provider; without a provider key, supported documents use local deterministic text inspection. Do not upload confidential files unless you are comfortable with the configured processing.</p>
       </section>
 
       <section className="workflow" id="workflow">
