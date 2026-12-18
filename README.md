@@ -28,11 +28,13 @@ ShodhSetu's public scholarly discovery and deterministic paper/document workflow
 ```bash
 ollama pull qwen2.5:3b
 ollama pull nomic-embed-text
+# Optional for image understanding (larger model):
+ollama pull qwen2.5vl:3b
 ```
 
 Configure `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default preference `qwen2.5:3b`) and `OLLAMA_EMBED_MODEL` (optional; auto-discovers a supported installed embedding model). The model selector prefers the configured chat model and otherwise chooses an installed non-embedding model. Check `/api/llm/status`.
 
-Document RAG combines local semantic embeddings with BM25 lexical ranking when an embedding model is installed; otherwise it falls back to BM25 and keeps the retrieved evidence visible. The current semantic candidate set is capped at 96 chunks per request. This is not yet persistent indexing or a full offline browser app.
+Document RAG combines local semantic embeddings with BM25 lexical ranking when an embedding model is installed; otherwise it falls back to BM25 and keeps the retrieved evidence visible. Paper structuring also adds optional local cross-paper synthesis. Image analysis can use an installed local vision model such as Qwen2.5-VL or LLaVA; scanned-PDF OCR is still not implemented. The current semantic candidate set is capped at 96 chunks per request. This is not yet persistent indexing or a full offline browser app.
 
 **Android + PC:** Run the ShodhSetu server and Ollama on a trusted PC, then open that PC's LAN URL from Android on the same network. Android is the client; inference runs on the PC. A hosted deployment cannot access Ollama on your personal device's localhost. Do not expose Ollama's unauthenticated port to the public internet.
 
