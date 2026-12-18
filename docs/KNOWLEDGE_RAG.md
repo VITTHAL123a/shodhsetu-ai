@@ -15,4 +15,6 @@
 
 ## API
 Upload files as multipart form data using field name `files`. Response contains `documents` with `id`, `name`, `kind`, `characters`, and extracted `text`. Then POST to `/api/knowledge/query` with a `query`, optional `topK`, and the returned documents array. Response includes `mode: native-bm25-evidence-retrieval`, an `evidence` array, `answerGenerated: false`, and limitations.
-\n\nFor larger files, use a future direct-to-object-storage upload flow rather than increasing the function request size blindly. Vercel's 20 MiB request-body beta requires eligible Pro/Enterprise configuration and is not assumed here.\n
+
+
+For larger files, use a future direct-to-object-storage upload flow rather than increasing the function request size blindly. Vercel's 20 MiB request-body beta requires eligible Pro/Enterprise configuration and is not assumed here.
