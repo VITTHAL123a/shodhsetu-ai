@@ -21,6 +21,13 @@ export function splitKnowledgeText(text: string, maxChars = 1400, overlap = 180)
   }
   push(); return chunks;
 }
+export function chunkKnowledgeDocuments(documents: KnowledgeDocument[]): EvidenceChunk[] {
+  return documents.flatMap((doc) => splitKnowledgeText(doc.text).map((text, index) => ({
+    id: doc.id + ":" + (index + 1), documentId: doc.id, documentName: doc.name,
+    chunk: index + 1, text, score: 0, matchedTerms: []
+  })));
+}
+
 export function retrieveKnowledge(documents: KnowledgeDocument[], query: string, topK = 6): EvidenceChunk[] {
   const queryTerms = [...new Set(tokenize(query))]; if (!queryTerms.length) return [];
   const rows = documents.flatMap(doc => splitKnowledgeText(doc.text).map((text, index) => ({ id: doc.id + ":" + (index + 1), documentId: doc.id, documentName: doc.name, chunk: index + 1, text, tokens: tokenize(text) })));
