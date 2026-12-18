@@ -13,7 +13,9 @@ export async function POST(request: NextRequest) {
     const documents = []; let totalChars = 0, totalBytes = 0;
     for (const file of files) {
       if (!file.size) return NextResponse.json({ error: file.name + " is empty." }, { status: 400 });
-      if (file.size > MAX_BYTES) return NextResponse.json({ error: file.name + " exceeds the 15 MB file limit." }, { status: 413 });\n      totalBytes += file.size;\n      if (totalBytes > MAX_TOTAL_BYTES) return NextResponse.json({ error: "Combined upload exceeds the 50 MB total file limit." }, { status: 413 });
+      if (file.size > MAX_BYTES) return NextResponse.json({ error: file.name + " exceeds the 15 MB file limit." }, { status: 413 });
+      totalBytes += file.size;
+      if (totalBytes > MAX_TOTAL_BYTES) return NextResponse.json({ error: "Combined upload exceeds the 50 MB total file limit." }, { status: 413 });
       const ext = file.name.toLowerCase().split(".").pop() ?? "", buffer = Buffer.from(await file.arrayBuffer());
       let text = "", kind = "";
       if (ext === "pdf") {
@@ -25,8 +27,12 @@ export async function POST(request: NextRequest) {
         kind = "Excel"; const workbook = XLSX.read(buffer, { type: "buffer", cellDates: true });
         text = workbook.SheetNames.map(sheetName => {
           const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: "", raw: false }) as unknown[][];
-          return "SHEET: " + sheetName + "\n" + rows.slice(0, 500).map(row => row.map(value => String(value ?? "")).join("\t")).join("\n");
-        }).join("\n\n");
+          return "SHEET: " + sheetName + "
+" + rows.slice(0, 500).map(row => row.map(value => String(value ?? "")).join("\t")).join("
+");
+        }).join("
+
+");
       } else if (["txt", "md", "csv"].includes(ext)) {
         kind = ext.toUpperCase(); text = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
       } else return NextResponse.json({ error: file.name + ": supported formats are PDF, DOCX, XLSX, XLS, TXT, MD and CSV." }, { status: 415 });
