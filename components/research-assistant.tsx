@@ -9,7 +9,16 @@ export default function ResearchAssistant() {
   const [toolsUsed, setToolsUsed] = useState<string[]>([]);
   const [mode, setMode] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);\n  const [modelStatus, setModelStatus] = useState<{available:boolean;model:string|null;reason:string|null}|null>(null);\n\n  useEffect(() => {\n    let active = true;\n    fetch("/api/llm/status", { cache: "no-store" }).then((response) => response.json()).then((data) => {\n      if (active) setModelStatus({ available: Boolean(data.localModelAvailable), model: data.model ?? null, reason: data.reason ?? null });\n    }).catch(() => { if (active) setModelStatus({ available: false, model: null, reason: "Local model status is unavailable; keyless evidence search remains enabled." }); });\n    return () => { active = false; };\n  }, []);
+  const [loading, setLoading] = useState(false);
+  const [modelStatus, setModelStatus] = useState<{available:boolean;model:string|null;reason:string|null}|null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/llm/status", { cache: "no-store" }).then((response) => response.json()).then((data) => {
+      if (active) setModelStatus({ available: Boolean(data.localModelAvailable), model: data.model ?? null, reason: data.reason ?? null });
+    }).catch(() => { if (active) setModelStatus({ available: false, model: null, reason: "Local model status is unavailable; keyless evidence search remains enabled." }); });
+    return () => { active = false; };
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
