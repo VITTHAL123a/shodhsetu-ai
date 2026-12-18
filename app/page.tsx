@@ -80,7 +80,19 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-screen app-shell">
+      <aside className="sidebar">
+        <a className="sidebar-brand" href="#"><span className="brand-mark"><FlaskConical size={18} /></span><span>ShodhSetu <i>AI</i></span></a>
+        <a className="new-chat" href="#discover"><Sparkles size={16}/> New research</a>
+        <div className="side-label">WORKSPACE</div>
+        <a className="side-link active" href="#discover"><Search size={16}/> Discover papers</a>
+        <a className="side-link" href="#research-assistant"><BrainCircuit size={16}/> Ask research</a>
+        <a className="side-link" href="#knowledge"><BookOpen size={16}/> My library</a>
+        <a className="side-link" href="#analyze"><FileSearch size={16}/> File analysis</a>
+        <div className="side-label side-label-bottom">EXPLORE</div>
+        <a className="side-link" href="#workflow"><FlaskConical size={16}/> Research tools</a>
+        <div className="sidebar-foot"><span className="online-dot"></span> Evidence-first workspace</div>
+      </aside>
       <header className="topbar">
         <a className="brand" href="#"><span className="brand-mark"><FlaskConical size={19} /></span> ShodhSetu <span className="brand-ai">AI</span></a>
         <nav><a href="#discover">Discover</a><a href="#analyze">File analysis</a><a href="#workflow">Research tools</a></nav>
