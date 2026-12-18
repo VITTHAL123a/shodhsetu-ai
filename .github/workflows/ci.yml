@@ -106,14 +106,14 @@ jobs:
               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
           ]
           stream = b'BT /F1 12 Tf 50 750 Td (ShodhSetu PDF extraction verification phrase.) Tj ET'
-          objects.append(b'<< /Length ' + str(len(stream)).encode() + b' >>\\nstream\\n' + stream + b'\\nendstream')
-          data = bytearray(b'%PDF-1.4\\n')
+          objects.append(b'<< /Length ' + str(len(stream)).encode() + b' >>\nstream\n' + stream + b'\nendstream')
+          data = bytearray(b'%PDF-1.4\n')
           offsets = [0]
           for n, obj in enumerate(objects, 1):
-              offsets.append(len(data)); data.extend((str(n) + ' 0 obj\\n').encode()); data.extend(obj); data.extend(b'\\nendobj\\n')
-          xref = len(data); data.extend(('xref\\n0 ' + str(len(objects)+1) + '\\n').encode()); data.extend(b'0000000000 65535 f \\n')
-          for off in offsets[1:]: data.extend((('%010d' % off) + ' 00000 n \\n').encode())
-          data.extend(('trailer\\n<< /Size ' + str(len(objects)+1) + ' /Root 1 0 R >>\\nstartxref\\n' + str(xref) + '\\n%%EOF').encode())
+              offsets.append(len(data)); data.extend((str(n) + ' 0 obj\n').encode()); data.extend(obj); data.extend(b'\nendobj\n')
+          xref = len(data); data.extend(('xref\n0 ' + str(len(objects)+1) + '\n').encode()); data.extend(b'0000000000 65535 f \n')
+          for off in offsets[1:]: data.extend((('%010d' % off) + ' 00000 n \n').encode())
+          data.extend(('trailer\n<< /Size ' + str(len(objects)+1) + ' /Root 1 0 R >>\nstartxref\n' + str(xref) + '\n%%EOF').encode())
           open('/tmp/knowledge.pdf','wb').write(data)
           with zipfile.ZipFile('/tmp/knowledge.docx','w',zipfile.ZIP_DEFLATED) as doc:
               doc.writestr('[Content_Types].xml','<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
@@ -137,9 +137,9 @@ jobs:
           printf 'Solar forecasting methods\n\nThis paper evaluates machine learning forecasting for solar energy using hourly weather observations. The method compares random forest and gradient boosting models.\n\nThe reported limitation is a small geographic sample and missing winter observations.\n' > /tmp/knowledge-paper.txt
           code=$(curl -s -o /tmp/knowledge-ingest.json -w "%{http_code}" -F "files=@/tmp/knowledge-paper.txt" http://localhost:3000/api/knowledge/ingest)
           test "$code" = "200"
-          node -e "const d=require('/tmp/knowledge-ingest.json'); if(d.mode!=='session-only-extraction'||d.documents?.length!==1||!d.documents[0].text.includes('gradient boosting')) process.exit(1); require('fs').writeFileSync('/tmp/knowledge-query.json',JSON.stringify({query:'What machine learning methods were compared?',documents:d.documents,topK:4})); console.log('Knowledge ingestion verified')"
+          node -e "const d=require('/tmp/knowledge-ingest.json'); if(d.mode!=='session-only-extraction'||d.documents?.length!==1||!d.documents[0].text.includes('gradient boosting')) process.exit(1); require('fs').writeFileSync('/tmp/knowledge-query.json',JSON.stringify({query:'What machine learning methods were compared?',documents:[d.documents[0],{...d.documents[0],id:d.documents[0].id+"-copy",name:"second-copy.txt"}],topK:4})); console.log('Knowledge ingestion verified')"
           code=$(curl -s -o /tmp/knowledge-result.json -w "%{http_code}" -H "Content-Type: application/json" --data-binary @/tmp/knowledge-query.json http://localhost:3000/api/knowledge/query)
           test "$code" = "200"
-          node -e "const d=require('/tmp/knowledge-result.json'); if(d.mode!=='native-bm25-evidence-retrieval'||d.answerGenerated!==false||!d.evidence?.length||!d.evidence[0].text.includes('random forest')) process.exit(1); console.log('Knowledge evidence retrieval verified with',d.evidence.length,'passages')"
+          node -e "const d=require('/tmp/knowledge-result.json'); if(d.mode!=='native-bm25-evidence-retrieval'||d.answerGenerated!==false||!d.evidence?.length!==2||new Set(d.evidence.map(x=>x.documentId)).size!==2||!d.evidence.some(x=>x.text.includes('random forest'))) process.exit(1); console.log('Knowledge evidence retrieval verified with',d.evidence.length,'passages')"
           code=$(curl -s -o /tmp/knowledge-empty.json -w "%{http_code}" -H "Content-Type: application/json" -d '{"query":"","documents":[]}' http://localhost:3000/api/knowledge/query)
           test "$code" = "400"
