@@ -7,6 +7,8 @@ export const maxDuration = 60;
 const MAX_BYTES = 15 * 1024 * 1024, MAX_TOTAL_BYTES = 50 * 1024 * 1024, MAX_FILES = 10, MAX_TEXT = 120_000;
 export async function POST(request: NextRequest) {
   try {
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+    if (contentLength > MAX_TOTAL_BYTES + 1024 * 1024) return NextResponse.json({ error: "Upload request exceeds the 50 MB total request limit." }, { status: 413 });
     const form = await request.formData();
     const files = form.getAll("files").filter((item): item is File => item instanceof File);
     if (!files.length || files.length > MAX_FILES) return NextResponse.json({ error: "Upload between 1 and 10 supported files." }, { status: 400 });
