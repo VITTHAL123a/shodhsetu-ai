@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import pdf from "pdf-parse";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
-import { generateWithLocalModel } from "@/lib/local-llm";
+import { generateWithLocalModel, generateWithLocalVisionModel } from "@/lib/local-llm";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -89,7 +89,16 @@ export async function POST(request: NextRequest) {
 
     if (!apiKey) {
       if (imagePart) {
-        return NextResponse.json({ error: "Image understanding needs a configured vision model. Text-based PDF, Word and Excel analysis works without an AI API key." }, { status: 503 });
+        const generated = await generateWithLocalVisionModel(
+          "User question: " + (question || "Describe this image carefully, extract visible text and tables, identify charts or diagrams, and distinguish direct observations from uncertain interpretations."),
+          "You are ShodhSetu's visual research assistant. Inspect only the supplied image. Transcribe visible text faithfully, preserve units and values, describe charts without inventing unseen data, flag illegible regions, and state uncertainty. Answer in clear Hindi/Hinglish unless asked otherwise.",
+          imagePart.image_url
+        );
+        if (generated) return NextResponse.json({
+          fileName: name, fileType: fileKind, analysis: generated.text, notes,
+          mode: "local-vision-analysis", model: generated.model
+        });
+        return NextResponse.json({ error: "No supported local vision model is installed. Install a vision model in Ollama (for example qwen2.5vl or llava), or use a hosted vision provider. No API key is required when a local vision model is available." }, { status: 503 });
       }
       try {
         const generated = await generateWithLocalModel(
