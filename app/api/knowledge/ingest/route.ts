@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
           const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: "", raw: false }) as unknown[][];
           return "SHEET: " + sheetName + "\n" + rows.slice(0, 500).map(row => row.map(value => String(value ?? "")).join("\t")).join("\n");
         }).join("\n\n");
-            } else if (["txt", "md", "csv"].includes(ext)) {
+      } else if (["txt", "md", "csv"].includes(ext)) {
         kind = ext.toUpperCase(); text = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
       } else return NextResponse.json({ error: file.name + ": supported formats are PDF, DOCX, XLSX, XLS, TXT, MD and CSV." }, { status: 415 });
       if (!text.trim()) return NextResponse.json({ error: file.name + ": no readable text was extracted." }, { status: 422 });
