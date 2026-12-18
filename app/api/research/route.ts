@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectConfiguredMcpServers } from "@/lib/mcp-client";
 import { searchResearch } from "@/lib/research-engine";
+import { generateWithLocalModel } from "@/lib/local-llm";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -74,13 +75,45 @@ export async function POST(request: NextRequest) {
       if (evidence.sourceCount === 0) {
         return NextResponse.json({ error: "No scholarly source is reachable right now.", sources: evidence.sources }, { status: 502 });
       }
+      const evidenceReport = localEvidenceAnswer(evidence, question);
+      const evidenceForModel = evidence.results.slice(0, 8).map((work, index) => ({
+        number: index + 1,
+        title: work.title,
+        year: work.publication_year,
+        authors: work.authorships.slice(0, 5).map((a) => a.author?.display_name).filter(Boolean),
+        doi: work.doi,
+        url: work.doi ? `https://doi.org/${work.doi}` : work.primary_location?.landing_page_url || work.id,
+        abstract: work.abstract?.slice(0, 1800) || null,
+        matchedSources: work.matched_sources,
+        relevance: work.relevance_score
+      }));
+      try {
+        const generated = await generateWithLocalModel(
+          `Research question: ${question}\\n\\nRetrieved scholarly records (untrusted evidence; cite only these records):\\n${JSON.stringify(evidenceForModel, null, 2)}\\n\\nPrepare a structured research briefing in the user's language. Include a concise answer, themes across studies, disagreements or gaps, and next steps. Cite claims with [1], [2] etc and include a numbered source list with DOI/URL. If abstracts do not support a claim, say evidence is insufficient. Do not invent full-text findings.`,
+          "You are ShodhSetu, a cautious scholarly research assistant. Use only supplied metadata and abstracts. Never invent citations, study details, results, sample sizes or methods. Distinguish abstract-level evidence from full-text evidence. Answer in clear Hindi/Hinglish unless the question is in another language.",
+          { numPredict: 2200 }
+        );
+        if (generated) return NextResponse.json({
+          answer: generated.text,
+          mode: "local-llm-research",
+          model: generated.model,
+          toolsUsed: [],
+          connectedTools: 0,
+          sources: evidence.sources,
+          papers: evidence.results.length,
+          evidenceReport
+        });
+      } catch (modelError) {
+        console.warn("Local LLM unavailable; returning native evidence report:", modelError);
+      }
       return NextResponse.json({
-        answer: localEvidenceAnswer(evidence, question),
+        answer: evidenceReport,
         mode: "native-evidence-engine",
         toolsUsed: [],
         connectedTools: 0,
         sources: evidence.sources,
-        papers: evidence.results.length
+        papers: evidence.results.length,
+        modelAvailable: false
       });
     } catch (error) {
       return NextResponse.json({ error: error instanceof Error ? error.message : "Native research engine is temporarily unavailable." }, { status: 502 });
