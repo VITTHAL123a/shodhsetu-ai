@@ -48,3 +48,9 @@ The separate [`mcp-server/`](mcp-server/README.md) is an optional self-hosted Ex
 The native research engine searches OpenAlex, Crossref and Europe PMC without requiring a personal API key for these public endpoints. It normalizes records, merges DOI/title duplicates, calculates an explainable discovery-relevance score, and returns a source-linked evidence report even when no hosted LLM key is configured. The score is not a study-quality or evidence-certainty rating.
 
 See [Native Research Engine](docs/NATIVE_RESEARCH_ENGINE.md) for architecture, algorithm limits and verification requirements.
+
+## Document knowledge workspace
+
+A session-only knowledge workspace supports PDF, DOCX, XLSX/XLS, TXT, Markdown and CSV text extraction, chunking, and BM25-style evidence retrieval. It returns source filenames and chunk references without generating an unsupported answer. See [Knowledge RAG](docs/KNOWLEDGE_RAG.md) and [Reference Architecture Reverse Engineering](docs/REFERENCE_ARCHITECTURE_REVERSE_ENGINEERING.md).
+
+Important: the hosted version uploads files to the server for extraction. It is not a fully local/offline privacy mode. Semantic embeddings, persistent storage, OCR, and Ollama integration are not implemented yet.
