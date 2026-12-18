@@ -85,3 +85,40 @@ export async function embedTexts(inputs: string[]): Promise<{ model: string; emb
     return null;
   }
 }
+
+
+export async function generateWithLocalVisionModel(prompt: string, system: string, imageDataUrl: string): Promise<{ text: string; model: string } | null> {
+  const base = baseUrl();
+  try {
+    const tagsResponse = await fetch(base + "/api/tags", { signal: AbortSignal.timeout(2500), cache: "no-store" });
+    if (!tagsResponse.ok) return null;
+    const tags = await tagsResponse.json();
+    const installed: string[] = (tags.models ?? []).map((item: any) => String(item.name ?? "")).filter(Boolean);
+    const visionFamilies = ["qwen3-vl", "qwen2.5vl", "llava", "minicpm-v", "moondream", "gemma3"];
+    const model = visionFamilies.map((family) => installed.find((name) => name.toLowerCase().startsWith(family))).find(Boolean);
+    if (!model) return null;
+    const base64 = imageDataUrl.slice(imageDataUrl.indexOf(",") + 1);
+    if (!base64 || base64 === imageDataUrl) return null;
+    const response = await fetch(base + "/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model, stream: false,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: prompt, images: [base64] }
+        ],
+        options: { temperature: 0.2, num_predict: 1800 }
+      }),
+      signal: AbortSignal.timeout(90000),
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("Local vision model returned HTTP " + response.status);
+    const payload = await response.json();
+    const text = typeof payload?.message?.content === "string" ? payload.message.content.trim() : "";
+    return text ? { text, model } : null;
+  } catch (error) {
+    console.warn("Local vision inference unavailable:", error);
+    return null;
+  }
+}
