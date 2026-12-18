@@ -9,7 +9,9 @@ export default function KnowledgeWorkspace() {
   const [loading, setLoading] = useState(false);
   async function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = event.target.files; if (!files?.length) return;
-    const remaining = 10 - documents.length;\n    if (files.length > remaining) { setError("You can add only " + remaining + " more file(s). Remove a document before adding more."); event.target.value = ""; return; }\n    setLoading(true); setError(""); setStatus("Extracting document text…");
+    const remaining = 10 - documents.length;
+    if (files.length > remaining) { setError("You can add only " + remaining + " more file(s). Remove a document before adding more."); event.target.value = ""; return; }
+    setLoading(true); setError(""); setStatus("Extracting document text…");
     try {
       const form = new FormData(); Array.from(files).forEach(file => form.append("files", file));
       const response = await fetch("/api/knowledge/ingest", { method: "POST", body: form }), data = await response.json();
