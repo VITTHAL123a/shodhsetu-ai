@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import pdf from "pdf-parse";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
+import { generateWithLocalModel } from "@/lib/local-llm";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -89,6 +90,19 @@ export async function POST(request: NextRequest) {
     if (!apiKey) {
       if (imagePart) {
         return NextResponse.json({ error: "Image understanding needs a configured vision model. Text-based PDF, Word and Excel analysis works without an AI API key." }, { status: 503 });
+      }
+      try {
+        const generated = await generateWithLocalModel(
+          `File: ${name}\\nType: ${fileKind}\\nUser question: ${question || "Analyze the document and explain its findings, evidence, patterns and limitations."}\\n\\nDocument text (may be incomplete):\\n${extracted.slice(0, 42000)}\\n\\nProvide overview, key findings, evidence-backed details, important values, limitations, and follow-up questions. Cite sections or quoted phrases only when present in the supplied text. For spreadsheets, do not infer statistical significance without a valid test.`,
+          "You are ShodhSetu, a careful document research assistant. Analyze only supplied content. Never invent values, page numbers, quotations, sources or citations. State when information is missing. Answer in clear Hindi/Hinglish unless asked otherwise. Distinguish observed facts from interpretation.",
+          { numPredict: 2200 }
+        );
+        if (generated) return NextResponse.json({
+          fileName: name, fileType: fileKind, analysis: generated.text, notes,
+          mode: "local-llm-analysis", model: generated.model
+        });
+      } catch (modelError) {
+        console.warn("Local LLM unavailable; falling back to deterministic file inspection:", modelError);
       }
       const lines = extracted.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
       const words = extracted.match(/\b[\p{L}\p{N}][\p{L}\p{N}'’-]*\b/gu) ?? [];
