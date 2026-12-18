@@ -94,3 +94,15 @@ jobs:
           code=$(curl -s -o /tmp/papers-result.json -w "%{http_code}" -H "Content-Type: application/json" --data-binary @/tmp/papers.json http://localhost:3000/api/papers/structure)
           test "$code" = "200"
           node -e "const d=require('/tmp/papers-result.json'); const p=d.papers?.[0]; if(d.mode!=='native-paper-workflow'||!p?.methods?.evidence?.length||!p?.results?.text||!p?.screening?.humanReviewRequired||d.literatureMatrix?.length!==1) process.exit(1); console.log('Paper workflow verified:',p.screening.decision,'with',p.methods.evidence.length,'method evidence anchors')"
+
+      - name: Test document knowledge ingestion and evidence retrieval
+        run: |
+          printf 'Solar forecasting methods\n\nThis paper evaluates machine learning forecasting for solar energy using hourly weather observations. The method compares random forest and gradient boosting models.\n\nThe reported limitation is a small geographic sample and missing winter observations.\n' > /tmp/knowledge-paper.txt
+          code=$(curl -s -o /tmp/knowledge-ingest.json -w "%{http_code}" -F "files=@/tmp/knowledge-paper.txt" http://localhost:3000/api/knowledge/ingest)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/knowledge-ingest.json'); if(d.mode!=='session-only-extraction'||d.documents?.length!==1||!d.documents[0].text.includes('gradient boosting')) process.exit(1); require('fs').writeFileSync('/tmp/knowledge-query.json',JSON.stringify({query:'What machine learning methods were compared?',documents:d.documents,topK:4})); console.log('Knowledge ingestion verified')"
+          code=$(curl -s -o /tmp/knowledge-result.json -w "%{http_code}" -H "Content-Type: application/json" --data-binary @/tmp/knowledge-query.json http://localhost:3000/api/knowledge/query)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/knowledge-result.json'); if(d.mode!=='native-bm25-evidence-retrieval'||d.answerGenerated!==false||!d.evidence?.length||!d.evidence[0].text.includes('random forest')) process.exit(1); console.log('Knowledge evidence retrieval verified with',d.evidence.length,'passages')"
+          code=$(curl -s -o /tmp/knowledge-empty.json -w "%{http_code}" -H "Content-Type: application/json" -d '{"query":"","documents":[]}' http://localhost:3000/api/knowledge/query)
+          test "$code" = "400"
