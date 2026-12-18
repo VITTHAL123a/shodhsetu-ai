@@ -1,0 +1,50 @@
+/**
+ * Optional local Ollama runtime. No API key is required.
+ * The app remains fully usable in evidence-only mode when Ollama is absent.
+ */
+export type LocalModelStatus = { available: boolean; baseUrl: string; model: string | null; reason?: string };
+
+function baseUrl() {
+  return (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/+$/, "");
+}
+function preferredModel() {
+  return process.env.OLLAMA_MODEL || "qwen2.5:3b";
+}
+
+export async function getLocalModelStatus(): Promise<LocalModelStatus> {
+  const base = baseUrl();
+  try {
+    const response = await fetch(base + "/api/tags", { signal: AbortSignal.timeout(2500), cache: "no-store" });
+    if (!response.ok) return { available: false, baseUrl: base, model: null, reason: "Local model server returned HTTP " + response.status };
+    const data = await response.json();
+    const models: string[] = (data.models ?? []).map((item: any) => String(item.name ?? "")).filter(Boolean);
+    if (!models.length) return { available: false, baseUrl: base, model: null, reason: "Ollama is running, but no model is installed. Install a model such as qwen2.5:3b." };
+    const preferred = preferredModel();
+    const model = models.find((name) => name === preferred || name.startsWith(preferred + ":")) ?? models[0];
+    return { available: true, baseUrl: base, model };
+  } catch {
+    return { available: false, baseUrl: base, model: null, reason: "Local Ollama is not reachable. Start Ollama on this machine to enable local LLM answers." };
+  }
+}
+
+export async function generateWithLocalModel(prompt: string, system: string, options?: { temperature?: number; numPredict?: number }): Promise<{ text: string; model: string } | null> {
+  const status = await getLocalModelStatus();
+  if (!status.available || !status.model) return null;
+  const response = await fetch(status.baseUrl + "/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: status.model,
+      stream: false,
+      messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+      options: { temperature: options?.temperature ?? 0.2, num_predict: options?.numPredict ?? 1800 }
+    }),
+    signal: AbortSignal.timeout(55000),
+    cache: "no-store"
+  });
+  if (!response.ok) throw new Error("Local LLM returned HTTP " + response.status);
+  const data = await response.json();
+  const text = typeof data?.message?.content === "string" ? data.message.content.trim() : "";
+  if (!text) throw new Error("Local LLM returned an empty response.");
+  return { text, model: status.model };
+}
