@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { retrieveKnowledge, type KnowledgeDocument } from "@/lib/knowledge-retrieval";
+import { generateWithLocalModel } from "@/lib/local-llm";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 export async function POST(request: NextRequest) {
@@ -15,5 +16,11 @@ export async function POST(request: NextRequest) {
     documents.push({ id: item.id.slice(0, 100), name: item.name.slice(0, 240), text: item.text });
   }
   const evidence = retrieveKnowledge(documents, query, Number.isInteger(body.topK) ? body.topK : 6);
-  return NextResponse.json({ mode: "native-bm25-evidence-retrieval", query, documentsSearched: documents.length, evidence, answerGenerated: false, limitations: ["Retrieval uses BM25-style lexical matching, not vector embeddings or semantic similarity.", "Returned passages are evidence candidates; read the original document before relying on them.", "No LLM answer is generated, so the endpoint does not invent a synthesis."] });
+  if (!evidence.length) return NextResponse.json({ mode: "native-bm25-evidence-retrieval", query, documentsSearched: documents.length, evidence: [], answerGenerated: false, answer: "No matching passages were found. Try rephrasing the question or adding relevant documents.", limitations: ["Current retrieval is BM25-style lexical search; it may miss semantically related passages that use different words."] });
+  try {
+    const prompt = ["Question: " + query, "", "Evidence passages (cite using [document name, chunk number]):", evidence.map((item, index) => "[" + (index + 1) + "] Document: " + item.documentName + ", chunk: " + item.chunk + "\n" + item.text).join("\n\n"), "", "Answer only from these passages. Cite every factual claim. If evidence is insufficient or contradictory, say so. Include a short evidence summary and limitations."].join("\n");
+    const generated = await generateWithLocalModel(prompt, "You are ShodhSetu document-grounded research assistant. Use only supplied passages. Never invent facts, quotations, page numbers or sources. Cite each factual statement with exact document name and chunk number. Answer in clear Hindi/Hinglish unless asked otherwise.", { numPredict: 1600 });
+    if (generated) return NextResponse.json({ mode: "local-llm-grounded-rag", query, documentsSearched: documents.length, evidence, answer: generated.text, answerGenerated: true, model: generated.model, limitations: ["Retrieval is BM25-style lexical matching, not vector embeddings or semantic similarity.", "Verify important claims in the original documents."] });
+  } catch (error) { console.warn("Local RAG synthesis unavailable; returning evidence passages:", error); }
+  return NextResponse.json({ mode: "native-bm25-evidence-retrieval", query, documentsSearched: documents.length, evidence, answerGenerated: false, answer: null, limitations: ["Retrieval uses BM25-style lexical matching, not vector embeddings or semantic similarity.", "No local LLM is available; evidence passages are returned without generated synthesis."] });
 }
