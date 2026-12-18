@@ -6,6 +6,7 @@ type Evidence = { id: string; documentName: string; chunk: number; text: string;
 export default function KnowledgeWorkspace() {
   const [documents, setDocuments] = useState<Doc[]>([]), [query, setQuery] = useState("");
   const [evidence, setEvidence] = useState<Evidence[]>([]), [error, setError] = useState(""), [status, setStatus] = useState("");
+  const [answer, setAnswer] = useState(""), [answerMode, setAnswerMode] = useState("");
   const [loading, setLoading] = useState(false);
   async function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = event.target.files; if (!files?.length) return;
