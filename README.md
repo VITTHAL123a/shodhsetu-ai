@@ -32,7 +32,7 @@ ollama pull nomic-embed-text
 ollama pull qwen2.5vl:3b
 ```
 
-Configure `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default preference `qwen2.5:3b`) and `OLLAMA_EMBED_MODEL` (optional; auto-discovers a supported installed embedding model). The model selector prefers the configured chat model and otherwise chooses an installed non-embedding model. Check `/api/llm/status`.
+Configure `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default preference `auto`) and `OLLAMA_EMBED_MODEL` (optional; auto-discovers a supported installed embedding model). The model selector prefers the configured chat model and otherwise chooses an installed non-embedding model. Check `/api/llm/status`.
 
 Document RAG combines local semantic embeddings with BM25 lexical ranking when an embedding model is installed; otherwise it falls back to BM25 and keeps the retrieved evidence visible. Paper structuring also adds optional local cross-paper synthesis. Image analysis can use an installed local vision model such as Qwen2.5-VL or LLaVA; scanned-PDF OCR is still not implemented. The current semantic candidate set is capped at 96 chunks per request. This is not yet persistent indexing or a full offline browser app.
 
