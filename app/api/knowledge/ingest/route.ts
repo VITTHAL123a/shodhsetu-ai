@@ -4,16 +4,16 @@ import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 export const runtime = "nodejs";
 export const maxDuration = 60;
-const MAX_BYTES = 15 * 1024 * 1024, MAX_FILES = 10, MAX_TEXT = 120_000;
+const MAX_BYTES = 15 * 1024 * 1024, MAX_TOTAL_BYTES = 50 * 1024 * 1024, MAX_FILES = 10, MAX_TEXT = 120_000;
 export async function POST(request: NextRequest) {
   try {
     const form = await request.formData();
     const files = form.getAll("files").filter((item): item is File => item instanceof File);
     if (!files.length || files.length > MAX_FILES) return NextResponse.json({ error: "Upload between 1 and 10 supported files." }, { status: 400 });
-    const documents = []; let totalChars = 0;
+    const documents = []; let totalChars = 0, totalBytes = 0;
     for (const file of files) {
       if (!file.size) return NextResponse.json({ error: file.name + " is empty." }, { status: 400 });
-      if (file.size > MAX_BYTES) return NextResponse.json({ error: file.name + " exceeds the 15 MB file limit." }, { status: 413 });
+      if (file.size > MAX_BYTES) return NextResponse.json({ error: file.name + " exceeds the 15 MB file limit." }, { status: 413 });\n      totalBytes += file.size;\n      if (totalBytes > MAX_TOTAL_BYTES) return NextResponse.json({ error: "Combined upload exceeds the 50 MB total file limit." }, { status: 413 });
       const ext = file.name.toLowerCase().split(".").pop() ?? "", buffer = Buffer.from(await file.arrayBuffer());
       let text = "", kind = "";
       if (ext === "pdf") {
