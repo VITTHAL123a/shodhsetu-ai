@@ -10,6 +10,10 @@ function baseUrl() {
 function preferredModel() {
   return process.env.OLLAMA_MODEL || "qwen2.5:3b";
 }
+const EMBEDDING_MODEL_NAMES = ["nomic-embed-text", "mxbai-embed-large", "bge-m3", "all-minilm"];
+function isEmbeddingModel(name: string) {
+  return EMBEDDING_MODEL_NAMES.some((candidate) => name.toLowerCase().startsWith(candidate));
+}
 
 export async function getLocalModelStatus(): Promise<LocalModelStatus> {
   const base = baseUrl();
@@ -19,8 +23,10 @@ export async function getLocalModelStatus(): Promise<LocalModelStatus> {
     const data = await response.json();
     const models: string[] = (data.models ?? []).map((item: any) => String(item.name ?? "")).filter(Boolean);
     if (!models.length) return { available: false, baseUrl: base, model: null, reason: "Ollama is running, but no model is installed. Install a model such as qwen2.5:3b." };
+    const generativeModels = models.filter((name) => !isEmbeddingModel(name));
+    if (!generativeModels.length) return { available: false, baseUrl: base, model: null, reason: "Only embedding models are installed. Install a chat model such as qwen2.5:3b." };
     const preferred = preferredModel();
-    const model = models.find((name) => name === preferred || name.startsWith(preferred + ":")) ?? models[0];
+    const model = generativeModels.find((name) => name === preferred || name.startsWith(preferred + ":")) ?? generativeModels[0];
     return { available: true, baseUrl: base, model };
   } catch {
     return { available: false, baseUrl: base, model: null, reason: "Local Ollama is not reachable. Start Ollama on this machine to enable local LLM answers." };
@@ -47,4 +53,35 @@ export async function generateWithLocalModel(prompt: string, system: string, opt
   const text = typeof data?.message?.content === "string" ? data.message.content.trim() : "";
   if (!text) throw new Error("Local LLM returned an empty response.");
   return { text, model: status.model };
+}
+
+
+export async function embedTexts(inputs: string[]): Promise<{ model: string; embeddings: number[][] } | null> {
+  if (!inputs.length) return { model: "", embeddings: [] };
+  const base = baseUrl();
+  try {
+    const response = await fetch(base + "/api/tags", { signal: AbortSignal.timeout(2500), cache: "no-store" });
+    if (!response.ok) return null;
+    const tags = await response.json();
+    const installed: string[] = (tags.models ?? []).map((item: any) => String(item.name ?? "")).filter(Boolean);
+    const requested = process.env.OLLAMA_EMBED_MODEL;
+    const model = requested
+      ? installed.find((name) => name === requested || name.startsWith(requested + ":"))
+      : EMBEDDING_MODEL_NAMES.map((candidate) => installed.find((name) => name === candidate || name.startsWith(candidate + ":"))).find(Boolean);
+    if (!model) return null;
+    const responseEmbed = await fetch(base + "/api/embed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, input: inputs }),
+      signal: AbortSignal.timeout(45000),
+      cache: "no-store"
+    });
+    if (!responseEmbed.ok) return null;
+    const payload = await responseEmbed.json();
+    const embeddings = Array.isArray(payload.embeddings) ? payload.embeddings : [];
+    if (embeddings.length !== inputs.length || embeddings.some((vector: any) => !Array.isArray(vector) || !vector.length || vector.some((n: any) => typeof n !== "number" || !Number.isFinite(n)))) return null;
+    return { model, embeddings };
+  } catch {
+    return null;
+  }
 }
