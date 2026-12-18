@@ -12,7 +12,7 @@ This records public, high-level architecture patterns. It is not a source-code c
 | LlamaIndex | Data/RAG framework | Loaders → documents/nodes → indexes/vector stores → retrievers/query engines → agents/workflows | Adopt composable interfaces and keep the keyless baseline deterministic |
 | LangChain | Application orchestration framework | Loaders, splitters, embeddings, vector stores, retrievers, generation, tools and agents | Keep orchestration optional; avoid a large framework dependency just to split and retrieve |
 | Haystack | Pipeline framework | Explicit component graphs, document stores, query/index pipelines, agents and evaluation | Model ingestion/retrieval as testable stages with explicit contracts |
-| Ollama + Open WebUI | Local inference runtime + UI | Local model serving; document chunking, vector storage, hybrid search, citations and knowledge-base scoping | Add Ollama-compatible provider in self-hosted mode; hosted cloud cannot reach a user's localhost |
+| Ollama + Open WebUI | Local inference runtime + UI | Local model serving; document chunking, vector storage, hybrid search, citations and knowledge-base scoping | Ollama-compatible local chat, embedding and vision adapters are implemented; hosted cloud still cannot reach a user's localhost |
 
 ## Ingestion workflow
 1. Accept a file or connector record.
@@ -54,19 +54,19 @@ This records public, high-level architecture patterns. It is not a source-code c
 | Chunking with overlap | Implemented in document-RAG branch |
 | BM25-style lexical evidence retrieval | Implemented in document-RAG branch |
 | Source name + chunk citations | Implemented in document-RAG branch |
-| Semantic vector embeddings | Not implemented |
-| Hybrid BM25 + vector retrieval | Not implemented |
+| Local semantic embeddings (Ollama) | Implemented as optional hybrid retrieval |
+| Hybrid BM25 + local vector retrieval | Implemented; bounded to 96 chunks per request |
 | Cross-encoder reranking | Not implemented |
 | Persistent vector/document store | Not implemented |
 | Incremental folder/Notion/Git sync | Not implemented |
-| Local Ollama model adapter | Not implemented |
+| Local Ollama chat / embedding / vision adapters | Implemented as optional local runtime |
 | Fully local/offline desktop deployment | Not implemented |
 | Scanned PDF/image OCR and verified PDF page citations | Not implemented |
 | Generated answer grounded in retrieved citations | Not implemented by keyless knowledge endpoint |
 | Auth, multi-user permissions, quotas and production rate limiting | Not implemented/required before public deployment |
 
 ## Current clean-room retrieval slice
-POST `/api/knowledge/ingest` extracts supported text files. The browser holds extracted text for the current session. POST `/api/knowledge/query` splits documents and returns BM25-ranked evidence chunks. No LLM is called and no answer is fabricated. This is a deterministic lexical baseline, not semantic RAG.
+POST `/api/knowledge/ingest` extracts supported text files. The browser holds extracted text for the current session. POST `/api/knowledge/query` combines local Ollama embeddings with BM25 when an embedding model is installed, and generates an evidence-grounded answer when a local chat model is available. Without local models it safely falls back to BM25 evidence-only mode.
 
 ## Public reference documentation
 - PrivateGPT: https://docs.privategpt.dev/introduction
