@@ -76,3 +76,21 @@ jobs:
           code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
           test "$code" = "200"
           node -e "const d=require('/tmp/search.json'); if(!Array.isArray(d.results)||!Array.isArray(d.sources)||!d.sources.some(s=>s.source==='OpenAlex'&&s.status==='ok')) process.exit(1); console.log('ShodhSetu returned',d.results.length,'deduplicated records from',d.sourceCount,'sources')"
+
+      - name: Test native paper structuring, evidence anchors and screening
+        run: |
+          cat > /tmp/papers.json <<'JSON'
+          {
+            "researchQuestion": "machine learning for renewable energy forecasting",
+            "criteria": ["forecasting", "renewable energy"],
+            "papers": [
+              {
+                "title": "Machine Learning for Renewable Energy Forecasting",
+                "text": "Abstract\nThis study investigates machine learning methods for renewable energy forecasting using historical weather and generation data.\n\nObjectives\nThe objective is to compare forecasting methods for solar power generation.\n\nMethods\nWe used a dataset of hourly solar generation and weather observations. The model was evaluated using mean absolute error.\n\nResults\nResults show that the proposed model reduced forecasting error compared with the baseline.\n\nLimitations\nThe study is limited by a small sample of geographic regions.\n\nConclusion\nThe method may support short-term solar generation planning."
+              }
+            ]
+          }
+          JSON
+          code=$(curl -s -o /tmp/papers-result.json -w "%{http_code}" -H "Content-Type: application/json" --data-binary @/tmp/papers.json http://localhost:3000/api/papers/structure)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/papers-result.json'); const p=d.papers?.[0]; if(d.mode!=='native-paper-workflow'||!p?.methods?.evidence?.length||!p?.results?.text||!p?.screening?.humanReviewRequired||d.literatureMatrix?.length!==1) process.exit(1); console.log('Paper workflow verified:',p.screening.decision,'with',p.methods.evidence.length,'method evidence anchors')"
