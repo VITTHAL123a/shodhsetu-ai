@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { retrieveKnowledge, type KnowledgeDocument } from "@/lib/knowledge-retrieval";
 import { generateWithLocalModel } from "@/lib/local-llm";
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60;
 export async function POST(request: NextRequest) {
   let body: any; try { body = await request.json(); } catch { return NextResponse.json({ error: "Send a valid JSON request." }, { status: 400 }); }
   const query = typeof body?.query === "string" ? body.query.trim() : "";
