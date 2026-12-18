@@ -9,13 +9,13 @@ export default function KnowledgeWorkspace() {
   const [loading, setLoading] = useState(false);
   async function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = event.target.files; if (!files?.length) return;
-    setLoading(true); setError(""); setStatus("Extracting document text…");
+    const remaining = 10 - documents.length;\n    if (files.length > remaining) { setError("You can add only " + remaining + " more file(s). Remove a document before adding more."); event.target.value = ""; return; }\n    setLoading(true); setError(""); setStatus("Extracting document text…");
     try {
       const form = new FormData(); Array.from(files).forEach(file => form.append("files", file));
       const response = await fetch("/api/knowledge/ingest", { method: "POST", body: form }), data = await response.json();
       if (!response.ok) throw new Error(data.error || "Document extraction failed.");
       const incoming = (data.documents ?? []) as Doc[];
-      setDocuments(current => [...current, ...incoming].slice(0, 10)); setEvidence([]);
+      setDocuments(current => [...current, ...incoming]); setEvidence([]);
       setStatus(incoming.length + " document(s) ready in this browser session.");
     } catch (err) { setError(err instanceof Error ? err.message : "Document extraction failed."); setStatus(""); }
     finally { setLoading(false); event.target.value = ""; }
