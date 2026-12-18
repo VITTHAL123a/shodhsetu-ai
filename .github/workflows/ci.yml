@@ -127,7 +127,8 @@ jobs:
           XLSX.writeFile(wb, '/tmp/knowledge.xlsx');
           JS
           code=$(curl -s -o /tmp/knowledge-formats.json -w "%{http_code}" -F "files=@/tmp/knowledge.pdf" -F "files=@/tmp/knowledge.docx" -F "files=@/tmp/knowledge.xlsx" http://localhost:3000/api/knowledge/ingest)
-          test "$code" = "200"
+          echo "Knowledge format ingestion HTTP status: $code"
+          if [ "$code" != "200" ]; then cat /tmp/knowledge-formats.json; exit 1; fi
           node -e "const d=require('/tmp/knowledge-formats.json'); const docs=d.documents||[]; if(docs.length!==3||!docs.find(x=>x.kind==='PDF')?.text.includes('PDF extraction verification')||!docs.find(x=>x.kind==='Word')?.text.includes('DOCX extraction verification')||!docs.find(x=>x.kind==='Excel')?.text.includes('XLSX extraction verification')) process.exit(1); console.log('PDF, DOCX and XLSX extraction verified')"
           printf 'unsupported payload' > /tmp/knowledge.unsupported
           code=$(curl -s -o /tmp/knowledge-unsupported.json -w "%{http_code}" -F "files=@/tmp/knowledge.unsupported" http://localhost:3000/api/knowledge/ingest)
