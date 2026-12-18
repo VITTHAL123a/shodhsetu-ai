@@ -21,6 +21,7 @@ async function openAlex(path: string, params: Record<string, string> = {}) {
   const url = new URL(path, OPENALEX);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   if (process.env.OPENALEX_MAILTO) url.searchParams.set("mailto", process.env.OPENALEX_MAILTO);
+  if (process.env.OPENALEX_API_KEY) url.searchParams.set("api_key", process.env.OPENALEX_API_KEY);
   const response = await fetch(url, {
     headers: { "User-Agent": "ShodhSetuAI/0.2 (Vercel MCP research tools)" },
     signal: AbortSignal.timeout(12_000),
