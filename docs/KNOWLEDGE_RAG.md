@@ -5,7 +5,7 @@
 - POST `/api/knowledge/query`: splits text into overlapping chunks and ranks passages with a BM25-style lexical score.
 - Browser holds extracted text in component state for the current session; refreshing clears it.
 - Evidence responses include source filename, chunk number, matched terms and excerpt.
-- The endpoint returns evidence candidates, not a generated answer.
+- Without a local model, the endpoint returns evidence candidates only. When Ollama is available, it generates a grounded answer and keeps the retrieved passages visible.
 
 ## Limits
 - Up to 10 files per workspace, 4 MB total upload per request, 120,000 extracted characters per file and 500,000 extracted characters total. The 4 MB request cap stays below Vercel Functions' default 4.5 MB request-body limit.
