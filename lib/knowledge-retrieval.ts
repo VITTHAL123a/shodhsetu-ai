@@ -40,6 +40,6 @@ export function retrieveKnowledge(documents: KnowledgeDocument[], query: string,
     return { ...row, score, matchedTerms };
   }).filter(row => row.score > 0).sort((a, b) => b.score - a.score || a.documentName.localeCompare(b.documentName));
   const seen = new Set<string>();
-  return scored.filter(row => { const key = uniqueId(row.text); if (seen.has(key)) return false; seen.add(key); return true; })
+  return scored.filter(row => { const key = row.documentId + ":" + uniqueId(row.text); if (seen.has(key)) return false; seen.add(key); return true; })
     .slice(0, Math.max(1, Math.min(12, topK))).map(({ tokens, ...row }) => row);
 }
