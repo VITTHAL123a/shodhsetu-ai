@@ -8,7 +8,7 @@ function baseUrl() {
   return (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/+$/, "");
 }
 function preferredModel() {
-  return process.env.OLLAMA_MODEL || "qwen2.5:3b";
+  return process.env.OLLAMA_MODEL || "auto";
 }
 const EMBEDDING_MODEL_NAMES = ["nomic-embed-text", "mxbai-embed-large", "bge-m3", "all-minilm"];
 function isEmbeddingModel(name: string) {
@@ -26,7 +26,10 @@ export async function getLocalModelStatus(): Promise<LocalModelStatus> {
     const generativeModels = models.filter((name) => !isEmbeddingModel(name));
     if (!generativeModels.length) return { available: false, baseUrl: base, model: null, reason: "Only embedding models are installed. Install a chat model such as qwen2.5:3b." };
     const preferred = preferredModel();
-    const model = generativeModels.find((name) => name === preferred || name.startsWith(preferred + ":")) ?? generativeModels[0];
+    const automaticPreference = ["qwen2.5:3b", "qwen3:4b", "gemma3:4b", "llama3.2:3b", "phi3:mini", "qwen2.5:7b"];
+    const model = preferred !== "auto"
+      ? generativeModels.find((name) => name === preferred || name.startsWith(preferred + ":")) ?? generativeModels[0]
+      : automaticPreference.map((candidate) => generativeModels.find((name) => name === candidate || name.startsWith(candidate + ":"))).find(Boolean) ?? generativeModels[0];
     return { available: true, baseUrl: base, model };
   } catch {
     return { available: false, baseUrl: base, model: null, reason: "Local Ollama is not reachable. Start Ollama on this machine to enable local LLM answers." };
