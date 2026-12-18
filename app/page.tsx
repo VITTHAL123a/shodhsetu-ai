@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowUpRight, BookOpen, BrainCircuit, FileSearch, FlaskConical, Search, Sparkles, Upload, FileText, FileSpreadsheet, Image as ImageIcon } from "lucide-react";
 import ResearchAssistant from "@/components/research-assistant";
+import KnowledgeWorkspace from "@/components/knowledge-workspace";
 
 type Work = {
   id: string;
@@ -125,6 +126,7 @@ export default function Home() {
 
 
       <ResearchAssistant />
+      <KnowledgeWorkspace />
 
       <section className="analyze-section" id="analyze">
         <div className="section-intro"><div className="eyebrow"><Sparkles size={13}/> DOCUMENT INTELLIGENCE</div><h2>Bring your own research.</h2><p>Upload a document, spreadsheet or image. ShodhSetu extracts its content and creates an evidence-grounded analysis.</p></div>
