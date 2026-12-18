@@ -21,7 +21,22 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Keyless local LLM (optional)\n\nShodhSetu does not require a hosted LLM API key for scholarly discovery, paper structuring, document extraction, or BM25 evidence retrieval. For generated research and document-analysis answers, run [Ollama](https://ollama.com/) on the same machine as the ShodhSetu Node server and install a model:\n\n```bash\nollama pull qwen2.5:3b\n```\n\nBy default the server checks `http://127.0.0.1:11434` and automatically selects `OLLAMA_MODEL` (default `qwen2.5:3b`) or the first installed model. Optional environment variables: `OLLAMA_BASE_URL`, `OLLAMA_MODEL`. Check readiness at `/api/llm/status`. If Ollama is unavailable, the app returns source-backed evidence or deterministic document inspection rather than an API-key error.\n\n**Device note:** On Android, open a ShodhSetu instance served by the PC that runs Ollama (same LAN), or configure a reachable private Ollama endpoint on the ShodhSetu server. A hosted Vercel deployment cannot reach Ollama on your phone/PC localhost. Mobile browsers are not guaranteed to run large local LLMs. Keep Ollama private; do not expose port 11434 to the public internet.\n\n## MCP setup
+## Keyless local AI
+
+ShodhSetu's public scholarly discovery and deterministic paper/document workflows do not require a personal API key. Optional generated answers run through Ollama on the ShodhSetu server:
+
+```bash
+ollama pull qwen2.5:3b
+ollama pull nomic-embed-text
+```
+
+Configure `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default preference `qwen2.5:3b`) and `OLLAMA_EMBED_MODEL` (optional; auto-discovers a supported installed embedding model). The model selector prefers the configured chat model and otherwise chooses an installed non-embedding model. Check `/api/llm/status`.
+
+Document RAG combines local semantic embeddings with BM25 lexical ranking when an embedding model is installed; otherwise it falls back to BM25 and keeps the retrieved evidence visible. The current semantic candidate set is capped at 96 chunks per request. This is not yet persistent indexing or a full offline browser app.
+
+**Android + PC:** Run the ShodhSetu server and Ollama on a trusted PC, then open that PC's LAN URL from Android on the same network. Android is the client; inference runs on the PC. A hosted deployment cannot access Ollama on your personal device's localhost. Do not expose Ollama's unauthenticated port to the public internet.
+
+## MCP setup
 
 See [Vercel MCP deployment and client configuration](docs/VERCEL_MCP_DEPLOYMENT.md). Configure `OPENAI_API_KEY` and either one MCP endpoint using `SHODHSETU_MCP_URL` + `SHODHSETU_MCP_TOKEN`, or multiple trusted endpoints using `SHODHSETU_MCP_SERVERS`. Credentials must remain server-side.
 
