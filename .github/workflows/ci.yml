@@ -97,39 +97,12 @@ jobs:
 
       - name: Test PDF, DOCX and XLSX knowledge ingestion
         run: |
-          python - <<'PY'
-          import zipfile
-          objects = [
-              b'<< /Type /Catalog /Pages 2 0 R >>',
-              b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-              b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-              b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-          ]
-          stream = b'BT /F1 12 Tf 50 750 Td (ShodhSetu PDF extraction verification phrase.) Tj ET'
-          objects.append(b'<< /Length ' + str(len(stream)).encode() + b' >>\nstream\n' + stream + b'\nendstream')
-          data = bytearray(b'%PDF-1.4\n')
-          offsets = [0]
-          for n, obj in enumerate(objects, 1):
-              offsets.append(len(data)); data.extend((str(n) + ' 0 obj\n').encode()); data.extend(obj); data.extend(b'\nendobj\n')
-          xref = len(data); data.extend(('xref\n0 ' + str(len(objects)+1) + '\n').encode()); data.extend(b'0000000000 65535 f \n')
-          for off in offsets[1:]: data.extend((('%010d' % off) + ' 00000 n \n').encode())
-          data.extend(('trailer\n<< /Size ' + str(len(objects)+1) + ' /Root 1 0 R >>\nstartxref\n' + str(xref) + '\n%%EOF').encode())
-          open('/tmp/knowledge.pdf','wb').write(data)
-          with zipfile.ZipFile('/tmp/knowledge.docx','w',zipfile.ZIP_DEFLATED) as doc:
-              doc.writestr('[Content_Types].xml','<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
-              doc.writestr('_rels/.rels','<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
-              doc.writestr('word/document.xml','<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>ShodhSetu DOCX extraction verification phrase.</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')
-          PY
-          node - <<'JS'
-          const XLSX = require('xlsx');
-          const wb = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Research','Finding'],['Solar','ShodhSetu XLSX extraction verification phrase']]), 'Evidence');
-          XLSX.writeFile(wb, '/tmp/knowledge.xlsx');
-          JS
-          code=$(curl -s -o /tmp/knowledge-formats.json -w "%{http_code}" -F "files=@/tmp/knowledge.pdf" -F "files=@/tmp/knowledge.docx" -F "files=@/tmp/knowledge.xlsx" http://localhost:3000/api/knowledge/ingest)
-          echo "Knowledge format ingestion HTTP status: $code"
-          if [ "$code" != "200" ]; then cat /tmp/knowledge-formats.json; exit 1; fi
-          node -e "const d=require('/tmp/knowledge-formats.json'); const docs=d.documents||[]; if(docs.length!==3||!docs.find(x=>x.kind==='PDF')?.text.includes('PDF extraction verification')||!docs.find(x=>x.kind==='Word')?.text.includes('DOCX extraction verification')||!docs.find(x=>x.kind==='Excel')?.text.includes('XLSX extraction verification')) process.exit(1); console.log('PDF, DOCX and XLSX extraction verified')"
+          for ext in pdf docx xlsx; do
+            code=$(curl -s -o "/tmp/knowledge-$ext.json" -w "%{http_code}" -F "files=@/tmp/knowledge.$ext" http://localhost:3000/api/knowledge/ingest)
+            echo "$ext ingestion HTTP status: $code"
+            if [ "$code" != "200" ]; then cat "/tmp/knowledge-$ext.json"; cat /tmp/shodhsetu.log; exit 1; fi
+          done
+          node -e "for (const [ext,kind,phrase] of [['pdf','PDF','PDF extraction verification'],['docx','Word','DOCX extraction verification'],['xlsx','Excel','XLSX extraction verification']]) { const d=require('/tmp/knowledge-'+ext+'.json'); if(d.documents?.length!==1||d.documents[0].kind!==kind||!d.documents[0].text.includes(phrase)) throw new Error(ext+' extraction assertion failed'); } console.log('PDF, DOCX and XLSX extraction verified independently')"
           printf 'unsupported payload' > /tmp/knowledge.unsupported
           code=$(curl -s -o /tmp/knowledge-unsupported.json -w "%{http_code}" -F "files=@/tmp/knowledge.unsupported" http://localhost:3000/api/knowledge/ingest)
           test "$code" = "415"
