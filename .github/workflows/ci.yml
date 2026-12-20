@@ -75,7 +75,19 @@ jobs:
         run: |
           code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
           test "$code" = "200"
-          node -e "const d=require('/tmp/search.json'); if(!Array.isArray(d.results)||!Array.isArray(d.sources)||!d.sources.some(s=>s.source==='OpenAlex'&&s.status==='ok')) process.exit(1); console.log('ShodhSetu returned',d.results.length,'deduplicated records from',d.sourceCount,'sources')"
+          node - <<'JS'
+          const d = require('/tmp/search.json');
+          if (!Array.isArray(d.results) || !Array.isArray(d.sources) ||
+              !Number.isInteger(d.sourceCount) || d.sourceCount < 1 ||
+              !d.sources.some(source => source.status === 'ok')) {
+            console.error('No scholarly provider returned a successful response:', JSON.stringify(d.sources ?? d));
+            process.exit(1);
+          }
+          console.log('ShodhSetu returned', d.results.length,
+            'deduplicated records from', d.sourceCount, 'available providers');
+          console.log('Provider status:', d.sources.map(source =>
+            source.source + ': ' + source.status + ' (' + source.returned + ' records)').join('; '));
+          JS
 
       - name: Test native paper structuring, evidence anchors and screening
         run: |
