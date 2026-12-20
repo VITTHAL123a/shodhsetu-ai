@@ -97,10 +97,15 @@ jobs:
 
       - name: Test PDF, DOCX and XLSX knowledge ingestion
         run: |
-          # Use pdf-parse's checked-in, known-valid PDF fixture instead of a
-          # hand-built PDF whose cross-reference table can be malformed.
-          test -s node_modules/pdf-parse/test/data/05-versions-space.pdf
-          cp node_modules/pdf-parse/test/data/05-versions-space.pdf /tmp/knowledge.pdf
+          # Generate a small, valid PDF containing selectable text so the
+          # ingestion assertion tests extraction rather than a parser fixture's
+          # incidental contents or metadata.
+          python - <<'PY'
+          from reportlab.pdfgen import canvas
+          pdf = canvas.Canvas('/tmp/knowledge.pdf')
+          pdf.drawString(72, 720, 'ShodhSetu PDF extraction verification phrase.')
+          pdf.save()
+          PY
           python - <<'PY'
           import zipfile
           with zipfile.ZipFile('/tmp/knowledge.docx','w',zipfile.ZIP_DEFLATED) as doc:
