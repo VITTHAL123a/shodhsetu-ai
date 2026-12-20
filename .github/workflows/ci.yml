@@ -116,7 +116,7 @@ jobs:
               b'<< /Type /Catalog /Pages 2 0 R >>',
               b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
-              b'<< /Length 92 >>\\nstream\\nBT /F1 12 Tf 72 720 Td (ShodhSetu PDF extraction verification phrase.) Tj ET\\nendstream',
+              b'<< /Length 76 >>\\nstream\\nBT /F1 12 Tf 72 720 Td (ShodhSetu PDF extraction verification phrase.) Tj ET\\nendstream',
               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
           ]
           pdf = bytearray(b'%PDF-1.4\\n%\\xe2\\xe3\\xcf\\xd3\\n')
