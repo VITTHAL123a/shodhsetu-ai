@@ -81,6 +81,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen app-shell">
+      <ResearchAssistant />
 
 
       <section className="discover-search" id="discover">
