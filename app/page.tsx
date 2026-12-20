@@ -152,7 +152,7 @@ export default function Home() {
           <div className="file-types"><span><FileText size={15}/> PDF / DOCX</span><span><FileSpreadsheet size={15}/> Excel</span><span><ImageIcon size={15}/> Images</span></div>
           <label className="question-label" htmlFor="file-question">What should ShodhSetu investigate? <small>Optional</small></label>
           <textarea id="file-question" value={fileQuestion} onChange={(e) => setFileQuestion(e.target.value)} placeholder="Example: Summarize the findings, compare the data, identify trends, and point out limitations..." rows={3}/>
-          <div className="upload-actions"><span>Maximum file size: 15 MB</span><button type="submit" disabled={analyzing || !file}>{analyzing ? "Analyzing file…" : <><Sparkles size={16}/> Analyze file</>}</button></div>
+          <div className="upload-actions"><span>Maximum file size: 4 MB</span><button type="submit" disabled={analyzing || !file}>{analyzing ? "Analyzing file…" : <><Sparkles size={16}/> Analyze file</>}</button></div>
           {analysisError && <div className="notice error">{analysisError}</div>}
         </form>
         {analysis && <article className="analysis-result">
@@ -173,7 +173,7 @@ export default function Home() {
           <div className="tool-card"><div className="tool-icon"><FileText size={20}/></div><h3>Paper reader & evidence tables</h3><p>Explain difficult papers, compare sections, extract cited data, and create reusable evidence tables and reports.</p><span className="planned-label">SciSpace-inspired · Planned</span></div>
         </div>
       </section>
-      <footer id="about"><a className="brand" href="#"><span className="brand-mark"><FlaskConical size={17}/></span> ShodhSetu <span className="brand-ai">AI</span></a><p>Independent project · Built around transparent sources and evidence provenance.</p><span>Literature data: OpenAlex</span></footer>
+      <nav className="mobile-dock" aria-label="Primary navigation"><a href="#discover"><Search size={17}/><span>Discover</span></a><a href="#research-assistant"><BrainCircuit size={17}/><span>Ask AI</span></a><a href="#knowledge"><BookOpen size={17}/><span>Library</span></a><a href="#analyze"><FileSearch size={17}/><span>Files</span></a></nav>\n      <footer id="about"><a className="brand" href="#"><span className="brand-mark"><FlaskConical size={17}/></span> ShodhSetu <span className="brand-ai">AI</span></a><p>Independent project · Built around transparent sources and evidence provenance.</p><span>Literature data: OpenAlex</span></footer>
     </main>
   );
 }
