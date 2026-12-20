@@ -3,14 +3,21 @@
 import { FormEvent, useEffect, useState } from "react";
 import { BrainCircuit, Sparkles, History, Trash2, MessageSquare } from "lucide-react";
 
-type SavedConversation = { id: string; question: string; answer: string; mode: string; toolsUsed: string[]; createdAt: string };\n\nexport default function ResearchAssistant() {
+type SavedConversation = { id: string; question: string; answer: string; mode: string; toolsUsed: string[]; createdAt: string };
+
+export default function ResearchAssistant() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [toolsUsed, setToolsUsed] = useState<string[]>([]);
   const [mode, setMode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [modelStatus, setModelStatus] = useState<{available:boolean;model:string|null;reason:string|null}|null>(null);\n  const [history, setHistory] = useState<SavedConversation[]>([]);\n  const [activeConversation, setActiveConversation] = useState<string | null>(null);\n\n  useEffect(() => { try { const saved = localStorage.getItem("shodhsetu-research-history"); if (saved) setHistory(JSON.parse(saved)); } catch { /* ignore invalid local history */ } }, []);\n  useEffect(() => { try { localStorage.setItem("shodhsetu-research-history", JSON.stringify(history.slice(0, 30))); } catch { /* storage may be unavailable */ } }, [history]);
+  const [modelStatus, setModelStatus] = useState<{available:boolean;model:string|null;reason:string|null}|null>(null);
+  const [history, setHistory] = useState<SavedConversation[]>([]);
+  const [activeConversation, setActiveConversation] = useState<string | null>(null);
+
+  useEffect(() => { try { const saved = localStorage.getItem("shodhsetu-research-history"); if (saved) setHistory(JSON.parse(saved)); } catch { /* ignore invalid local history */ } }, []);
+  useEffect(() => { try { localStorage.setItem("shodhsetu-research-history", JSON.stringify(history.slice(0, 30))); } catch { /* storage may be unavailable */ } }, [history]);
 
   useEffect(() => {
     let active = true;
@@ -36,9 +43,15 @@ type SavedConversation = { id: string; question: string; answer: string; mode: s
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Research request failed.");
-      setAnswer(data.answer || "No answer was returned.");
-      setToolsUsed(data.toolsUsed || []);
-      setMode(data.mode || "");
+      const nextAnswer = data.answer || "No answer was returned.";
+      const nextTools = data.toolsUsed || [];
+      const nextMode = data.mode || "";
+      setAnswer(nextAnswer);
+      setToolsUsed(nextTools);
+      setMode(nextMode);
+      const record: SavedConversation = { id: crypto.randomUUID(), question: question.trim(), answer: nextAnswer, mode: nextMode, toolsUsed: nextTools, createdAt: new Date().toISOString() };
+      setHistory(current => [record, ...current].slice(0, 30));
+      setActiveConversation(record.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Research request failed.");
     } finally {
@@ -53,7 +66,10 @@ type SavedConversation = { id: string; question: string; answer: string; mode: s
         <h2>Ask. Let the AI choose its research tools.</h2>
         <p>ShodhSetu searches open scholarly databases, merges duplicate papers, and ranks evidence. It works without a paid AI API key; configured MCP/model connections are optional.</p>
       </div>
-      <div className="research-layout">\n      <aside className="conversation-rail" aria-label="Research conversation history"><div className="conversation-rail-head"><span><History size={15}/> Recent conversations</span><button type="button" aria-label="Clear conversation history" onClick={() => { setHistory([]); setActiveConversation(null); }}><Trash2 size={14}/></button></div>{history.length === 0 ? <p className="history-empty">Your saved research questions will appear here.</p> : history.map(item => <button type="button" className={"history-item " + (activeConversation === item.id ? "selected" : "")} key={item.id} onClick={() => { setQuestion(item.question); setAnswer(item.answer); setMode(item.mode); setToolsUsed(item.toolsUsed); setActiveConversation(item.id); }}><MessageSquare size={14}/><span>{item.question}</span></button>)}</aside>\n      <div className="research-main">\n      <form className="upload-panel" onSubmit={submit}>
+      <div className="research-layout">
+      <aside className="conversation-rail" aria-label="Research conversation history"><div className="conversation-rail-head"><span><History size={15}/> Recent conversations</span><button type="button" aria-label="Clear conversation history" onClick={() => { setHistory([]); setActiveConversation(null); }}><Trash2 size={14}/></button></div>{history.length === 0 ? <p className="history-empty">Your saved research questions will appear here.</p> : history.map(item => <button type="button" className={"history-item " + (activeConversation === item.id ? "selected" : "")} key={item.id} onClick={() => { setQuestion(item.question); setAnswer(item.answer); setMode(item.mode); setToolsUsed(item.toolsUsed); setActiveConversation(item.id); }}><MessageSquare size={14}/><span>{item.question}</span></button>)}</aside>
+      <div className="research-main">
+      <form className="upload-panel" onSubmit={submit}>
         <label className="question-label" htmlFor="research-question">Your research question</label>
         <textarea id="research-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Example: Find recent research on AI in agriculture and summarize the most relevant papers." rows={4} maxLength={2000}/>
         <div className="upload-actions">
@@ -67,6 +83,8 @@ type SavedConversation = { id: string; question: string; answer: string; mode: s
         {toolsUsed.length > 0 && <div className="analysis-notes"><p>Tools used: {toolsUsed.join(", ")}</p></div>}
         <div className="analysis-content" style={{ whiteSpace: "pre-wrap" }}>{answer}</div>
       </article>}
+      </div>
+      </div>
     </section>
   );
 }
