@@ -36,16 +36,17 @@ jobs:
           done
           cat /tmp/shodhsetu.log
           exit 1
-      - name: Test homepage, research suite and API validation
+      - name: Test companion-first homepage and API validation
         run: |
           curl -fsS http://localhost:3000/ -o /tmp/home.html
           grep -q "ShodhSetu" /tmp/home.html
-          grep -q "Smart citation checker" /tmp/home.html
-          grep -q "Evidence answers" /tmp/home.html
-          grep -q "Literature review agent" /tmp/home.html
-          grep -q "Research connection map" /tmp/home.html
-          grep -q "Paper reader &amp; evidence tables" /tmp/home.html
-          grep -q "Choose a file to analyze" /tmp/home.html
+          grep -q "How can I help you" /tmp/home.html
+          grep -q "YOUR INDEPENDENT RESEARCH COMPANION" /tmp/home.html
+          grep -q "Assistant" /tmp/home.html
+          grep -q "Discover" /tmp/home.html
+          grep -q "Library" /tmp/home.html
+          grep -q "File analysis" /tmp/home.html
+          grep -q "Research tools" /tmp/home.html
           code=$(curl -s -o /tmp/empty.json -w "%{http_code}" "http://localhost:3000/api/search")
           test "$code" = "400"
           grep -q "Enter a research topic" /tmp/empty.json
