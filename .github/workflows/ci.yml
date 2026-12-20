@@ -116,21 +116,21 @@ jobs:
               b'<< /Type /Catalog /Pages 2 0 R >>',
               b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
-              b'<< /Length 76 >>\\nstream\\nBT /F1 12 Tf 72 720 Td (ShodhSetu PDF extraction verification phrase.) Tj ET\\nendstream',
+              b'<< /Length 76 >>\nstream\nBT /F1 12 Tf 72 720 Td (ShodhSetu PDF extraction verification phrase.) Tj ET\nendstream',
               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
           ]
-          pdf = bytearray(b'%PDF-1.4\\n%\\xe2\\xe3\\xcf\\xd3\\n')
+          pdf = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')
           offsets = [0]
           for number, body in enumerate(objects, 1):
               offsets.append(len(pdf))
-              pdf.extend(f'{number} 0 obj\\n'.encode())
-              pdf.extend(body + b'\\nendobj\\n')
+              pdf.extend(f'{number} 0 obj\n'.encode())
+              pdf.extend(body + b'\nendobj\n')
           xref = len(pdf)
-          pdf.extend(f'xref\\n0 {len(objects) + 1}\\n'.encode())
-          pdf.extend(b'0000000000 65535 f \\n')
+          pdf.extend(f'xref\n0 {len(objects) + 1}\n'.encode())
+          pdf.extend(b'0000000000 65535 f \n')
           for offset in offsets[1:]:
-              pdf.extend(f'{offset:010d} 00000 n \\n'.encode())
-          pdf.extend(f'trailer\\n<< /Size {len(objects) + 1} /Root 1 0 R >>\\nstartxref\\n{xref}\\n%%EOF\\n'.encode())
+              pdf.extend(f'{offset:010d} 00000 n \n'.encode())
+          pdf.extend(f'trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode())
           with open('/tmp/knowledge.pdf', 'wb') as output:
               output.write(pdf)
           PY
