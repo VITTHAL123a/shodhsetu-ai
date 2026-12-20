@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import pdf from "pdf-parse";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
+import { generateWithLocalModel, generateWithLocalVisionModel } from "@/lib/local-llm";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -23,12 +24,6 @@ function getOutputText(data: any): string {
 
 export async function POST(request: NextRequest) {
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json({
-      error: "AI analysis is not configured yet. Add OPENAI_API_KEY to your project environment, then restart the app."
-    }, { status: 503 });
-  }
-
   try {
     const form = await request.formData();
     const file = form.get("file");
@@ -90,6 +85,62 @@ export async function POST(request: NextRequest) {
     }
     if (!imagePart && !extracted.trim()) {
       return NextResponse.json({ error: "No readable text or data was found in this file." }, { status: 422 });
+    }
+
+    if (!apiKey) {
+      if (imagePart) {
+        const generated = await generateWithLocalVisionModel(
+          "User question: " + (question || "Describe this image carefully, extract visible text and tables, identify charts or diagrams, and distinguish direct observations from uncertain interpretations."),
+          "You are ShodhSetu's visual research assistant. Inspect only the supplied image. Transcribe visible text faithfully, preserve units and values, describe charts without inventing unseen data, flag illegible regions, and state uncertainty. Answer in clear Hindi/Hinglish unless asked otherwise.",
+          imagePart.image_url
+        );
+        if (generated) return NextResponse.json({
+          fileName: name, fileType: fileKind, analysis: generated.text, notes,
+          mode: "local-vision-analysis", model: generated.model
+        });
+        return NextResponse.json({ error: "No supported local vision model is installed. Install a vision model in Ollama (for example qwen2.5vl or llava), or use a hosted vision provider. No API key is required when a local vision model is available." }, { status: 503 });
+      }
+      try {
+        const generated = await generateWithLocalModel(
+          `File: ${name}\\nType: ${fileKind}\\nUser question: ${question || "Analyze the document and explain its findings, evidence, patterns and limitations."}\\n\\nDocument text (may be incomplete):\\n${extracted.slice(0, 42000)}\\n\\nProvide overview, key findings, evidence-backed details, important values, limitations, and follow-up questions. Cite sections or quoted phrases only when present in the supplied text. For spreadsheets, do not infer statistical significance without a valid test.`,
+          "You are ShodhSetu, a careful document research assistant. Analyze only supplied content. Never invent values, page numbers, quotations, sources or citations. State when information is missing. Answer in clear Hindi/Hinglish unless asked otherwise. Distinguish observed facts from interpretation.",
+          { numPredict: 2200 }
+        );
+        if (generated) return NextResponse.json({
+          fileName: name, fileType: fileKind, analysis: generated.text, notes,
+          mode: "local-llm-analysis", model: generated.model
+        });
+      } catch (modelError) {
+        console.warn("Local LLM unavailable; falling back to deterministic file inspection:", modelError);
+      }
+      const lines = extracted.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const words = extracted.match(/\b[\p{L}\p{N}][\p{L}\p{N}'’-]*\b/gu) ?? [];
+      const preview = lines.slice(0, 35).join("\n").slice(0, 9000);
+      const report = [
+        "# ShodhSetu file inspection (keyless mode)",
+        "",
+        `**File:** ${name}`,
+        `**Type:** ${fileKind}`,
+        `**Extracted characters:** ${extracted.length.toLocaleString()}`,
+        `**Approximate words:** ${words.length.toLocaleString()}`,
+        `**Non-empty lines / rows:** ${lines.length.toLocaleString()}`,
+        "",
+        "## Content preview",
+        preview || "No text preview is available.",
+        "",
+        "## Processing notes",
+        ...(notes.length ? notes.map(note => `- ${note}`) : ["- Text extraction completed without additional warnings."]),
+        "",
+        "## Limitations",
+        "- This is deterministic extraction and inspection, not AI interpretation or a scientific conclusion.",
+        "- For spreadsheets, values are shown as extracted rows; formulas, statistical tests and causal claims have not been independently validated.",
+        "- Scanned PDFs need OCR, and image understanding needs a configured vision model.",
+        "- The preview is limited; inspect the original file before relying on any result.",
+        "",
+        "## Your research question",
+        question || "No specific question was supplied."
+      ].join("\n");
+      return NextResponse.json({ fileName: name, fileType: fileKind, analysis: report, notes, mode: "native-file-inspection" });
     }
 
     const instructions = `You are ShodhSetu AI, a careful research and document-analysis assistant. Analyze only the content supplied by the user. Never invent facts, values, quotations, page numbers, sheet names, citations, or sources. If something is not present, say "Not stated in the file". Clearly distinguish observed facts from your interpretation. For spreadsheets, identify columns, data quality issues, missing values, patterns and calculations only when the provided data supports them; show formulas or explain calculation assumptions. Do not claim statistical significance without a valid test and adequate data. For PDFs and Word documents, summarize the argument, methods, evidence, findings, limitations and useful follow-up questions. For images, describe visible content and transcribe legible text while marking uncertain readings. Answer in simple Hindi/Hinglish unless the user explicitly asks otherwise. Use clear Markdown headings and concise tables where useful. Include a final section called "Evidence & limitations" that says what parts of the file support the conclusions and what could not be verified.`;

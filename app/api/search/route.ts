@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { searchOpenAlex } from "@/lib/openalex";
+import { searchResearch } from "@/lib/research-engine";
+
+export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q")?.trim();
@@ -12,9 +14,14 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const results = await searchOpenAlex(query);
-    return NextResponse.json({ results, source: "OpenAlex" });
-  } catch {
-    return NextResponse.json({ error: "Literature search is temporarily unavailable. Please try again." }, { status: 502 });
+    const data = await searchResearch(query);
+    if (data.sourceCount === 0) {
+      return NextResponse.json({ error: "All scholarly sources are temporarily unavailable.", sources: data.sources }, { status: 502 });
+    }
+    return NextResponse.json({ ...data, source: "ShodhSetu Native Research Engine" });
+  } catch (error) {
+    return NextResponse.json({
+      error: error instanceof Error ? error.message : "Literature search is temporarily unavailable. Please try again."
+    }, { status: 502 });
   }
 }

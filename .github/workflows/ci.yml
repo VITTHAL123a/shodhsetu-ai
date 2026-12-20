@@ -49,13 +49,102 @@ jobs:
           code=$(curl -s -o /tmp/empty.json -w "%{http_code}" "http://localhost:3000/api/search")
           test "$code" = "400"
           grep -q "Enter a research topic" /tmp/empty.json
-      - name: Test file-analysis configuration guard
+      - name: Test keyless DOCX extraction and inspection
         run: |
-          code=$(curl -s -o /tmp/analyze.json -w "%{http_code}" -X POST http://localhost:3000/api/analyze)
-          test "$code" = "503"
-          grep -q "AI analysis is not configured yet" /tmp/analyze.json
-      - name: Test live OpenAlex search
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('/tmp/sample.docx', 'w', zipfile.ZIP_DEFLATED) as doc:
+              doc.writestr('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+              doc.writestr('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+              doc.writestr('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>ShodhSetu keyless extraction test document.</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')
+          PY
+          code=$(curl -s -o /tmp/analyze.json -w "%{http_code}" -F "file=@/tmp/sample.docx" -F "question=Count the words" http://localhost:3000/api/analyze)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/analyze.json'); if(d.mode!=='native-file-inspection'||!d.analysis.includes('ShodhSetu keyless extraction test document')||!d.analysis.includes('Approximate words')) process.exit(1); console.log('Keyless DOCX extraction verified')"
+      - name: Test empty file-analysis request validation
+        run: |
+          code=$(curl -s -o /tmp/analyze-empty.json -w "%{http_code}" -F "question=test" http://localhost:3000/api/analyze)
+          test "$code" = "400"
+          grep -q "Choose a PDF" /tmp/analyze-empty.json
+      - name: Test keyless research assistant endpoint
+        run: |
+          code=$(curl -s -o /tmp/research.json -w "%{http_code}" -H "Content-Type: application/json" -d '{"question":"renewable energy research"}' http://localhost:3000/api/research)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/research.json'); if(d.mode!=='native-evidence-engine'||!d.answer.includes('Evidence limitations')) process.exit(1); console.log('Keyless evidence report verified with',d.papers,'papers')"
+      - name: Test live multi-source scholarly search
         run: |
           code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
           test "$code" = "200"
-          node -e "const d=require('/tmp/search.json'); if(!Array.isArray(d.results)||d.source!=='OpenAlex') process.exit(1); console.log('OpenAlex returned',d.results.length,'records')"
+          node -e "const d=require('/tmp/search.json'); if(!Array.isArray(d.results)||!Array.isArray(d.sources)||!d.sources.some(s=>s.source==='OpenAlex'&&s.status==='ok')) process.exit(1); console.log('ShodhSetu returned',d.results.length,'deduplicated records from',d.sourceCount,'sources')"
+
+      - name: Test native paper structuring, evidence anchors and screening
+        run: |
+          cat > /tmp/papers.json <<'JSON'
+          {
+            "researchQuestion": "machine learning for renewable energy forecasting",
+            "criteria": ["forecasting", "renewable energy"],
+            "papers": [
+              {
+                "title": "Machine Learning for Renewable Energy Forecasting",
+                "text": "Abstract\nThis study investigates machine learning methods for renewable energy forecasting using historical weather and generation data.\n\nObjectives\nThe objective is to compare forecasting methods for solar power generation.\n\nMethods\nWe used a dataset of hourly solar generation and weather observations. The model was evaluated using mean absolute error.\n\nResults\nResults show that the proposed model reduced forecasting error compared with the baseline.\n\nLimitations\nThe study is limited by a small sample of geographic regions.\n\nConclusion\nThe method may support short-term solar generation planning."
+              }
+            ]
+          }
+          JSON
+          code=$(curl -s -o /tmp/papers-result.json -w "%{http_code}" -H "Content-Type: application/json" --data-binary @/tmp/papers.json http://localhost:3000/api/papers/structure)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/papers-result.json'); const p=d.papers?.[0]; if(d.mode!=='native-paper-workflow'||!p?.methods?.evidence?.length||!p?.results?.text||!p?.screening?.humanReviewRequired||d.literatureMatrix?.length!==1) process.exit(1); console.log('Paper workflow verified:',p.screening.decision,'with',p.methods.evidence.length,'method evidence anchors')"
+
+      - name: Test PDF, DOCX and XLSX knowledge ingestion
+        run: |
+          # Use pdf-parse's checked-in, known-valid PDF fixture instead of a
+          # hand-built PDF whose cross-reference table can be malformed.
+          test -s node_modules/pdf-parse/test/data/05-versions-space.pdf
+          cp node_modules/pdf-parse/test/data/05-versions-space.pdf /tmp/knowledge.pdf
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('/tmp/knowledge.docx','w',zipfile.ZIP_DEFLATED) as doc:
+              doc.writestr('[Content_Types].xml','<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+              doc.writestr('_rels/.rels','<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+              doc.writestr('word/document.xml','<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>ShodhSetu DOCX extraction verification phrase.</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')
+          PY
+          node - <<'JS'
+          const XLSX = require('xlsx'); const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Research','Finding'],['Solar','ShodhSetu XLSX extraction verification phrase']]), 'Evidence');
+          XLSX.writeFile(wb, '/tmp/knowledge.xlsx');
+          JS
+          for ext in pdf docx xlsx; do
+            code=$(curl -s -o "/tmp/knowledge-$ext.json" -w "%{http_code}" -F "files=@/tmp/knowledge.$ext" http://localhost:3000/api/knowledge/ingest)
+            echo "$ext ingestion HTTP status: $code"
+            if [ "$code" != "200" ]; then cat "/tmp/knowledge-$ext.json"; cat /tmp/shodhsetu.log; exit 1; fi
+          done
+          node - <<'JS'
+          const fs = require('fs');
+          for (const [ext,kind] of [['pdf','PDF'],['docx','Word'],['xlsx','Excel']]) {
+            const d = JSON.parse(fs.readFileSync('/tmp/knowledge-'+ext+'.json','utf8'));
+            if (d.documents?.length !== 1 || d.documents[0].kind !== kind || !d.documents[0].text?.trim()) {
+              throw new Error(ext+' extraction assertion failed');
+            }
+          }
+          const docx = JSON.parse(fs.readFileSync('/tmp/knowledge-docx.json','utf8'));
+          const xlsx = JSON.parse(fs.readFileSync('/tmp/knowledge-xlsx.json','utf8'));
+          if (!docx.documents[0].text.includes('DOCX extraction verification') ||
+              !xlsx.documents[0].text.includes('XLSX extraction verification')) {
+            throw new Error('DOCX/XLSX extracted content did not match fixture text');
+          }
+          console.log('PDF, DOCX and XLSX extraction verified independently');
+          JS
+          printf 'unsupported payload' > /tmp/knowledge.unsupported
+          code=$(curl -s -o /tmp/knowledge-unsupported.json -w "%{http_code}" -F "files=@/tmp/knowledge.unsupported" http://localhost:3000/api/knowledge/ingest)
+          test "$code" = "415"
+      - name: Test document knowledge ingestion and evidence retrieval
+        run: |
+          printf 'Solar forecasting methods\n\nThis paper evaluates machine learning forecasting for solar energy using hourly weather observations. The method compares random forest and gradient boosting models.\n\nThe reported limitation is a small geographic sample and missing winter observations.\n' > /tmp/knowledge-paper.txt
+          code=$(curl -s -o /tmp/knowledge-ingest.json -w "%{http_code}" -F "files=@/tmp/knowledge-paper.txt" http://localhost:3000/api/knowledge/ingest)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/knowledge-ingest.json'); if(d.mode!=='session-only-extraction'||d.documents?.length!==1||!d.documents[0].text.includes('gradient boosting')) process.exit(1); require('fs').writeFileSync('/tmp/knowledge-query.json',JSON.stringify({query:'What machine learning methods were compared?',documents:[d.documents[0],{...d.documents[0],id:d.documents[0].id+"-copy",name:"second-copy.txt"}],topK:4})); console.log('Knowledge ingestion verified')"
+          code=$(curl -s -o /tmp/knowledge-result.json -w "%{http_code}" -H "Content-Type: application/json" --data-binary @/tmp/knowledge-query.json http://localhost:3000/api/knowledge/query)
+          test "$code" = "200"
+          node -e "const d=require('/tmp/knowledge-result.json'); if(d.mode!=='native-bm25-evidence-retrieval'||d.answerGenerated!==false||d.evidence?.length!==2||new Set(d.evidence.map(x=>x.documentId)).size!==2||!d.evidence.some(x=>x.text.includes('random forest'))) process.exit(1); console.log('Knowledge evidence retrieval verified with',d.evidence.length,'passages')"
+          code=$(curl -s -o /tmp/knowledge-empty.json -w "%{http_code}" -H "Content-Type: application/json" -d '{"query":"","documents":[]}' http://localhost:3000/api/knowledge/query)
+          test "$code" = "400"
