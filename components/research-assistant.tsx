@@ -15,9 +15,10 @@ export default function ResearchAssistant() {
   const [modelStatus, setModelStatus] = useState<{available:boolean;model:string|null;reason:string|null}|null>(null);
   const [history, setHistory] = useState<SavedConversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<string | null>(null);
+  const [historyReady, setHistoryReady] = useState(false);
 
-  useEffect(() => { try { const saved = localStorage.getItem("shodhsetu-research-history"); if (saved) setHistory(JSON.parse(saved)); } catch { /* ignore invalid local history */ } }, []);
-  useEffect(() => { try { localStorage.setItem("shodhsetu-research-history", JSON.stringify(history.slice(0, 30))); } catch { /* storage may be unavailable */ } }, [history]);
+  useEffect(() => { try { const saved = localStorage.getItem("shodhsetu-research-history"); if (saved) setHistory(JSON.parse(saved)); } catch { /* ignore invalid local history */ } finally { setHistoryReady(true); } }, []);
+  useEffect(() => { if (!historyReady) return; try { localStorage.setItem("shodhsetu-research-history", JSON.stringify(history.slice(0, 30))); } catch { /* storage may be unavailable */ } }, [history, historyReady]);
 
   useEffect(() => {
     let active = true;
@@ -49,7 +50,7 @@ export default function ResearchAssistant() {
       setAnswer(nextAnswer);
       setToolsUsed(nextTools);
       setMode(nextMode);
-      const record: SavedConversation = { id: crypto.randomUUID(), question: question.trim(), answer: nextAnswer, mode: nextMode, toolsUsed: nextTools, createdAt: new Date().toISOString() };
+      const record: SavedConversation = { id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`, question: question.trim(), answer: nextAnswer, mode: nextMode, toolsUsed: nextTools, createdAt: new Date().toISOString() };
       setHistory(current => [record, ...current].slice(0, 30));
       setActiveConversation(record.id);
     } catch (err) {
