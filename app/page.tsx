@@ -81,43 +81,12 @@ export default function Home() {
 
   return (
     <main className="min-h-screen app-shell">
-      <aside className="sidebar">
-        <a className="sidebar-brand" href="#"><span className="brand-mark"><FlaskConical size={18} /></span><span>ShodhSetu <i>AI</i></span></a>
-        <a className="new-chat" href="#discover"><Sparkles size={16}/> New research</a>
-        <div className="side-label">WORKSPACE</div>
-        <a className="side-link active" href="#discover"><Search size={16}/> Discover papers</a>
-        <a className="side-link" href="#research-assistant"><BrainCircuit size={16}/> Ask research</a>
-        <a className="side-link" href="#knowledge"><BookOpen size={16}/> My library</a>
-        <a className="side-link" href="#analyze"><FileSearch size={16}/> File analysis</a>
-        <div className="side-label side-label-bottom">EXPLORE</div>
-        <a className="side-link" href="#workflow"><FlaskConical size={16}/> Research tools</a>
-        <div className="sidebar-foot"><span className="online-dot"></span> Evidence-first workspace</div>
-      </aside>
-      <header className="topbar">
-        <a className="brand" href="#"><span className="brand-mark"><FlaskConical size={19} /></span> ShodhSetu <span className="brand-ai">AI</span></a>
-        <nav><a href="#discover">Discover</a><a href="#analyze">File analysis</a><a href="#workflow">Research tools</a></nav>
-        <span className="status-pill"><span /> Research workspace</span>
-      </header>
 
-      <section className="hero" id="discover">
-        <div className="hero-copy">
-          <div className="eyebrow"><Sparkles size={14} /> INDEPENDENT RESEARCH WORKSPACE</div>
-          <h1>Turn research questions into <em>clear evidence.</em></h1>
-          <p className="hero-sub">Discover scholarly work, analyze your own documents and data, and build your next research direction — with evidence kept in view.</p>
-          <form className="search-box" onSubmit={handleSearch}>
-            <Search size={20} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a topic, question, or keyword..." aria-label="Research topic" />
-            <button type="submit" disabled={loading || !query.trim()}>{loading ? "Searching…" : "Search papers"} <ArrowUpRight size={16} /></button>
-          </form>
-          <div className="search-hint">Try: <button onClick={() => setQuery("artificial intelligence in agriculture")}>AI in agriculture</button><span>·</span><button onClick={() => setQuery("renewable energy storage")}>renewable energy storage</button><span>·</span><button onClick={() => setQuery("machine learning medical diagnosis")}>medical diagnosis</button></div>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <div className="core"><BrainCircuit size={54} strokeWidth={1.25} /><span>Evidence<br/>first</span></div>
-          <div className="float-card card-a"><BookOpen size={17}/><span><b>Literature</b><small>Discover sources</small></span></div>
-          <div className="float-card card-b"><FileSearch size={17}/><span><b>Research gaps</b><small>Explore questions</small></span></div>
-          <div className="float-dot dot-a" /><div className="float-dot dot-b" />
-        </div>
+
+      <section className="discover-search" id="discover">
+        <div className="discover-search-copy"><span>RESEARCH DISCOVERY</span><h2>Go deeper with scholarly sources.</h2><p>Search OpenAlex, Crossref and Europe PMC. Compare records with transparent relevance signals.</p></div>
+        <form className="search-box" onSubmit={handleSearch}><Search size={20}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a topic, question, or keyword..." aria-label="Research topic"/><button type="submit" disabled={loading || !query.trim()}>{loading ? "Searching…" : "Search papers"} <ArrowUpRight size={16}/></button></form>
+        <div className="search-hint">Try: <button type="button" onClick={() => setQuery("artificial intelligence in agriculture")}>AI in agriculture</button><span>·</span><button type="button" onClick={() => setQuery("renewable energy storage")}>renewable energy storage</button><span>·</span><button type="button" onClick={() => setQuery("machine learning medical diagnosis")}>medical diagnosis</button></div>
       </section>
 
       <section className="results-section">
@@ -135,9 +104,6 @@ export default function Home() {
         })}</div>}
         {!searched && <div className="below-search"><span>POWERED BY OPEN SCHOLARLY DATA</span><p>Search across OpenAlex, Crossref and Europe PMC. ShodhSetu merges duplicate records and ranks results with an explainable relevance heuristic.</p></div>}
       </section>
-
-
-      <ResearchAssistant />
       <KnowledgeWorkspace />
 
       <section className="analyze-section" id="analyze">
