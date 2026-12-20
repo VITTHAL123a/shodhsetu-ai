@@ -240,3 +240,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 }
 @media(max-width:380px){.hero-art{height:155px}.hero h1{font-size:33px}.search-box{gap:5px}.search-box button{padding:10px 8px}.search-hint{gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Keep the conversation rail and mobile dock aligned with ShodhSetu's light workspace palette */
+.conversation-rail{background:rgba(255,255,255,.94);border-color:#e3ebe6;box-shadow:0 8px 24px rgba(39,75,56,.045)}
+.conversation-rail-head{color:#40584b}
+.conversation-rail-head button{color:#71877a;border-color:#e2ebe5}
+.history-empty{color:#7e8f84}
+.history-item{color:#61766a}
+.history-item:hover,.history-item.selected{background:#eef7f1;border-color:#d8e9de;color:#2f725b}
+.mobile-dock{background:rgba(255,255,255,.94);border-color:#dfeae3;box-shadow:0 10px 35px rgba(38,73,54,.14)}
+.mobile-dock a{color:#557064}
+.mobile-dock a:active,.mobile-dock a:hover{background:#edf7f1;color:#276d56}
