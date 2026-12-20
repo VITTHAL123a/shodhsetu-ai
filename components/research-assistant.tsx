@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { BrainCircuit, BookOpen, Compass, Database, FileText, FlaskConical, History, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import { BookOpen, Compass, Database, History, Send, Sparkles, Trash2 } from "lucide-react";
 
 type ChatItem = { id: string; question: string; answer: string; role: string; tools: string[] };
 
@@ -54,8 +54,6 @@ export default function ResearchAssistant() {
       setError(err instanceof Error ? err.message : "Research request failed.");
     } finally { setLoading(false); }
   }
-
-  function newChat() { setQuestion(""); setAnswer(""); setError(""); setToolsUsed([]); setMode(""); }
 
   return (
     <section className="assistant-view" id="assistant">
