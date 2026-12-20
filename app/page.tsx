@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowUpRight, BookOpen, BrainCircuit, Compass, FileSearch, FileSpreadsheet, FileText, FlaskConical, Image as ImageIcon, Search, Sparkles, Upload, Workflow } from "lucide-react";
+import { ArrowUpRight, BookOpen, BrainCircuit, Compass, FileSearch, FileSpreadsheet, FileText, FlaskConical, Image as ImageIcon, Search, Sparkles, Upload, Workflow, type LucideIcon } from "lucide-react";
 import ResearchAssistant from "@/components/research-assistant";
 import KnowledgeWorkspace from "@/components/knowledge-workspace";
 
@@ -73,13 +73,13 @@ function ToolsView() {
 
 export default function Home() {
   const [view,setView]=useState<View>("assistant");
-  const nav:[View,string,typeof BrainCircuit][]=[
-    ["assistant","Assistant",BrainCircuit],["discover","Discover",Compass],["library","Library",BookOpen],["files","File analysis",FileSearch],["tools","Research tools",FlaskConical]
+  const nav: { key: View; label: string; Icon: LucideIcon }[]=[
+    {key:"assistant",label:"Assistant",Icon:BrainCircuit},{key:"discover",label:"Discover",Icon:Compass},{key:"library",label:"Library",Icon:BookOpen},{key:"files",label:"File analysis",Icon:FileSearch},{key:"tools",label:"Research tools",Icon:FlaskConical}
   ];
   return <main className="assistant-home">
     <header className="assistant-topbar">
       <a className="assistant-brand" href="#" onClick={e=>{e.preventDefault();setView("assistant");}}><span className="assistant-brand-mark"><FlaskConical size={18}/></span><span>ShodhSetu <i>AI</i></span></a>
-      <nav aria-label="Main navigation">{nav.map(([key,label,Icon])=><button type="button" key={key} className={view===key?"active":""} onClick={()=>setView(key)}><Icon size={14}/>{label}</button>)}</nav>
+      <nav aria-label="Main navigation">{nav.map(({key,label,Icon})=><button type="button" key={key} className={view===key?"active":""} onClick={()=>setView(key)}><Icon size={14}/>{label}</button>)}</nav>
       <span className="assistant-status"><i/> Independent research workspace</span>
     </header>
     {view==="assistant"&&<ResearchAssistant/>}
@@ -88,6 +88,6 @@ export default function Home() {
     {view==="files"&&<FileAnalysisView/>}
     {view==="tools"&&<ToolsView/>}
     <footer className="assistant-footer"><span>ShodhSetu AI</span><p>Independent research workspace · Literature data from OpenAlex, Crossref and Europe PMC.</p><span>Evidence first. Always.</span></footer>
-    <nav className="assistant-mobile-nav" aria-label="Mobile navigation">{nav.slice(0,4).map(([key,label,Icon])=><button type="button" key={key} className={view===key?"active":""} onClick={()=>setView(key)}><Icon size={17}/><span>{label==="File analysis"?"Files":label}</span></button>)}</nav>
+    <nav className="assistant-mobile-nav" aria-label="Mobile navigation">{nav.slice(0,4).map(({key,label,Icon})=><button type="button" key={key} className={view===key?"active":""} onClick={()=>setView(key)}><Icon size={17}/><span>{label==="File analysis"?"Files":label}</span></button>)}</nav>
   </main>;
 }
