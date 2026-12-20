@@ -38,6 +38,10 @@ Document RAG combines local semantic embeddings with BM25 lexical ranking when a
 
 **Android + PC:** Run the ShodhSetu server and Ollama on a trusted PC, then open that PC's LAN URL from Android on the same network. Android is the client; inference runs on the PC. A hosted deployment cannot access Ollama on your personal device's localhost. Do not expose Ollama's unauthenticated port to the public internet.
 
+## Hosted AI answers with Gemini
+
+For a hosted Vercel deployment, set `GEMINI_API_KEY` in Project Settings → Environment Variables and redeploy. `GEMINI_MODEL` defaults to `gemini-2.5-flash`. This enables Gemini-generated research and document-grounded answers through the existing synthesis path; native scholarly discovery and evidence retrieval remain available without the key. A Google Gemini consumer-app subscription does not itself provide Gemini API access: create an API key in Google AI Studio and review its API usage/pricing separately. Keep the key server-side and never expose it in `NEXT_PUBLIC_*` variables.
+
 ## MCP setup
 
 See [Vercel MCP deployment and client configuration](docs/VERCEL_MCP_DEPLOYMENT.md). Configure `OPENAI_API_KEY` and either one MCP endpoint using `SHODHSETU_MCP_URL` + `SHODHSETU_MCP_TOKEN`, or multiple trusted endpoints using `SHODHSETU_MCP_SERVERS`. Credentials must remain server-side.
