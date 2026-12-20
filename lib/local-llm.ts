@@ -37,6 +37,29 @@ export async function getLocalModelStatus(): Promise<LocalModelStatus> {
 }
 
 export async function generateWithLocalModel(prompt: string, system: string, options?: { temperature?: number; numPredict?: number }): Promise<{ text: string; model: string } | null> {
+  // Hosted deployments cannot reach a developer's localhost Ollama instance.
+  // Prefer Gemini when configured, then fall back to Ollama for local deployments.
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey) {
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: options?.temperature ?? 0.2, maxOutputTokens: options?.numPredict ?? 1800 }
+      }),
+      signal: AbortSignal.timeout(55000),
+      cache: "no-store"
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.error?.message || "Gemini API request failed.");
+    const text = (payload?.candidates?.[0]?.content?.parts ?? []).map((part: any) => typeof part.text === "string" ? part.text : "").join("").trim();
+    if (!text) throw new Error("Gemini returned an empty response.");
+    return { text, model: `Gemini ${model}` };
+  }
+
   const status = await getLocalModelStatus();
   if (!status.available || !status.model) return null;
   const response = await fetch(status.baseUrl + "/api/chat", {
