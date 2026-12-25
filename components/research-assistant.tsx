@@ -60,7 +60,7 @@ export default function ResearchAssistant() {
       <div className="assistant-stage">
         <div className="assistant-orb-wrap" aria-hidden="true">
           <div className="assistant-orb-halo" />
-          <div className="assistant-orb"><span/><span/><span/><span/><span/><span/></div>
+          <div className="assistant-orb"><div className="assistant-robot-face"><i/><i/></div><span/><span/><span/><span/><span/><span/></div>
         </div>
         <div className="assistant-kicker">YOUR INDEPENDENT RESEARCH COMPANION</div>
         <h1>How can I help you <span>today?</span></h1>
