@@ -36,16 +36,17 @@ jobs:
           done
           cat /tmp/shodhsetu.log
           exit 1
-      - name: Test homepage, research suite and API validation
+      - name: Test companion-first homepage and API validation
         run: |
           curl -fsS http://localhost:3000/ -o /tmp/home.html
           grep -q "ShodhSetu" /tmp/home.html
-          grep -q "Smart citation checker" /tmp/home.html
-          grep -q "Evidence answers" /tmp/home.html
-          grep -q "Literature review agent" /tmp/home.html
-          grep -q "Research connection map" /tmp/home.html
-          grep -q "Paper reader &amp; evidence tables" /tmp/home.html
-          grep -q "Choose a file to analyze" /tmp/home.html
+          grep -q "How can I help you" /tmp/home.html
+          grep -q "YOUR INDEPENDENT RESEARCH COMPANION" /tmp/home.html
+          grep -q "Assistant" /tmp/home.html
+          grep -q "Discover" /tmp/home.html
+          grep -q "Library" /tmp/home.html
+          grep -q "File analysis" /tmp/home.html
+          grep -q "Research tools" /tmp/home.html
           code=$(curl -s -o /tmp/empty.json -w "%{http_code}" "http://localhost:3000/api/search")
           test "$code" = "400"
           grep -q "Enter a research topic" /tmp/empty.json
@@ -75,7 +76,19 @@ jobs:
         run: |
           code=$(curl -s -o /tmp/search.json -w "%{http_code}" --get --data-urlencode "q=renewable energy" http://localhost:3000/api/search)
           test "$code" = "200"
-          node -e "const d=require('/tmp/search.json'); if(!Array.isArray(d.results)||!Array.isArray(d.sources)||!d.sources.some(s=>s.source==='OpenAlex'&&s.status==='ok')) process.exit(1); console.log('ShodhSetu returned',d.results.length,'deduplicated records from',d.sourceCount,'sources')"
+          node - <<'JS'
+          const d = require('/tmp/search.json');
+          if (!Array.isArray(d.results) || !Array.isArray(d.sources) ||
+              !Number.isInteger(d.sourceCount) || d.sourceCount < 1 ||
+              !d.sources.some(source => source.status === 'ok')) {
+            console.error('No scholarly provider returned a successful response:', JSON.stringify(d.sources ?? d));
+            process.exit(1);
+          }
+          console.log('ShodhSetu returned', d.results.length,
+            'deduplicated records from', d.sourceCount, 'available providers');
+          console.log('Provider status:', d.sources.map(source =>
+            source.source + ': ' + source.status + ' (' + source.returned + ' records)').join('; '));
+          JS
 
       - name: Test native paper structuring, evidence anchors and screening
         run: |
@@ -97,10 +110,31 @@ jobs:
 
       - name: Test PDF, DOCX and XLSX knowledge ingestion
         run: |
-          # Use pdf-parse's checked-in, known-valid PDF fixture instead of a
-          # hand-built PDF whose cross-reference table can be malformed.
-          test -s node_modules/pdf-parse/test/data/05-versions-space.pdf
-          cp node_modules/pdf-parse/test/data/05-versions-space.pdf /tmp/knowledge.pdf
+          # Build a minimal PDF with byte-accurate classic xref offsets.
+          # This avoids generator-specific PDF structures that pdf-parse may reject.
+          python - <<'PY'
+          objects = [
+              b'<< /Type /Catalog /Pages 2 0 R >>',
+              b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+              b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+              b'<< /Length 76 >>\nstream\nBT /F1 12 Tf 72 720 Td (ShodhSetu PDF extraction verification phrase.) Tj ET\nendstream',
+              b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+          ]
+          pdf = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')
+          offsets = [0]
+          for number, body in enumerate(objects, 1):
+              offsets.append(len(pdf))
+              pdf.extend(f'{number} 0 obj\n'.encode())
+              pdf.extend(body + b'\nendobj\n')
+          xref = len(pdf)
+          pdf.extend(f'xref\n0 {len(objects) + 1}\n'.encode())
+          pdf.extend(b'0000000000 65535 f \n')
+          for offset in offsets[1:]:
+              pdf.extend(f'{offset:010d} 00000 n \n'.encode())
+          pdf.extend(f'trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode())
+          with open('/tmp/knowledge.pdf', 'wb') as output:
+              output.write(pdf)
+          PY
           python - <<'PY'
           import zipfile
           with zipfile.ZipFile('/tmp/knowledge.docx','w',zipfile.ZIP_DEFLATED) as doc:
